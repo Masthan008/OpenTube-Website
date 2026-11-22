@@ -1,67 +1,55 @@
-import { Link } from 'react-router-dom'
 import { LegalPage, type LegalSection } from '@/components/layout/LegalPage'
 
 const services = [
     {
         name: 'YouTube and YouTube Music',
-        gets: 'Your requests: searches, video and channel IDs, search phrases built from your interests, and your subscribed channel IDs to fetch new uploads.',
+        gets: 'Your media requests: searches, video and channel IDs, search phrases built from your interests, and your subscribed channel IDs to fetch new uploads.',
         when: 'Whenever you browse or play, and in the background if new-video alerts are on.',
     },
     {
+        name: 'Public Nostr Relays (Share Together)',
+        gets: 'End-to-end encrypted room payload frames (PBKDF2 / AES-GCM) with random ephemeral Schnorr public keys. Relays cannot decrypt room content or track participant identities.',
+        when: 'Only while actively creating, joining, or participating in a Share Together room.',
+    },
+    {
         name: 'SponsorBlock',
-        gets: 'The ID of the video you\'re watching, as is. It isn\'t hashed.',
-        when: 'When a video plays, if SponsorBlock is on. You can turn it off in the player settings.',
+        gets: 'The video ID of what you are playing to fetch community sponsor segments.',
+        when: 'When a video plays, if SponsorBlock is enabled in player settings.',
     },
     {
         name: 'DeArrow',
-        gets: 'The IDs of videos being shown, to fetch community titles and thumbnails.',
-        when: 'When videos are listed, if DeArrow is on. You can turn it off in the player settings.',
+        gets: 'The IDs of videos being displayed, to fetch community titles and thumbnails.',
+        when: 'When videos are listed, if DeArrow is enabled.',
     },
     {
         name: 'Return YouTube Dislike',
-        gets: 'The ID of the video you\'re watching.',
-        when: 'When a video\'s page opens.',
+        gets: 'The ID of the video being opened to display community dislike counts.',
+        when: 'When a video details screen opens.',
     },
     {
-        name: 'Lyrics providers',
-        gets: 'The song\'s title and artist. Providers include LRCLIB, KuGou, Paxsenix and SimpMusic.',
-        when: 'Only when you open lyrics.',
+        name: 'Lyrics Providers',
+        gets: 'The song title and artist. Providers include LRCLIB, KuGou, and SimpMusic.',
+        when: 'Only when you open or view the synchronized lyrics screen.',
     },
     {
         name: 'Shazam',
-        gets: 'An audio fingerprint of what the microphone hears.',
-        when: 'Only while you use song recognition.',
-    },
-    {
-        name: 'PipePipe decoder',
-        gets: 'Data from YouTube\'s video player that\'s needed to play videos. Nothing about you.',
-        when: 'When playback needs it.',
-    },
-    {
-        name: 'Discord',
-        gets: 'Your Discord login, and the title of what you\'re playing.',
-        when: 'Only if you connect Discord Rich Presence. GitHub build only.',
+        gets: 'An audio fingerprint of what the microphone captures.',
+        when: 'Only while actively using the Song Recognition feature.',
     },
     {
         name: 'GitHub',
-        gets: 'A check for the latest release.',
-        when: 'When Flow checks for updates. GitHub build only.',
-    },
-    {
-        name: 'Your TV or speaker',
-        gets: 'What you cast. Chromecast uses Google\'s Cast service on your phone; DLNA stays on your local network.',
-        when: 'Only when you cast.',
+        gets: 'A version query for the latest OpenTube release.',
+        when: 'When OpenTube checks for updates from Settings (GitHub build only).',
     },
 ]
 
 const permissions = [
-    { name: 'Microphone', why: 'Song recognition.' },
-    { name: 'Camera', why: 'Scanning the QR code that pairs two devices for sync.' },
-    { name: 'Notifications', why: 'Playback controls, download progress and new-video alerts.' },
-    { name: 'Wi-Fi and local network', why: 'Syncing between your devices and casting over DLNA.' },
-    { name: 'Storage, music and video', why: 'Saving downloads and playing your local media library.' },
-    { name: 'Display over other apps', why: 'The floating mini player.' },
-    { name: 'Ignore battery optimization', why: 'Keeping background playback and downloads running.' },
+    { name: 'Microphone', why: 'Song recognition when you tap the identify button.' },
+    { name: 'Notifications', why: 'Active playback controls, download progress, and background room sync.' },
+    { name: 'Wi-Fi and Internet', why: 'Streaming audio/video and connecting to Share Together Nostr relays.' },
+    { name: 'Storage, Music and Video', why: 'Saving downloaded media and indexing your local audio library.' },
+    { name: 'Picture-in-Picture & Display Over Apps', why: 'Floating mini-player and system PiP mode.' },
+    { name: 'Ignore Battery Optimization', why: 'Preventing the Android system from killing background audio playback.' },
 ]
 
 function Rows({ rows }: { rows: { title: string; body: React.ReactNode; note?: string }[] }) {
@@ -86,11 +74,11 @@ const sections: LegalSection[] = [
         title: 'On your device',
         content: (
             <>
-                <p>Flow stores your watch and search history, subscriptions, playlists, downloads, settings, and your FlowNeuro video and music profiles on your phone.</p>
+                <p>OpenTube stores your watch and search history, subscriptions, playlists, downloads, settings, and recommendation weights directly on your phone.</p>
                 <ul>
                     <li><strong>Export it</strong> from Settings, or schedule automatic backups to a folder you choose.</li>
-                    <li><strong>Sync it</strong> between your own devices over local Wi-Fi, after pairing them with a QR code and matching codes. It doesn't pass through any server.</li>
-                    <li><strong>Delete it</strong> by resetting your profiles in Settings › Your taste, clearing the app's data in Android settings, or uninstalling Flow.</li>
+                    <li><strong>Share Together rooms</strong> communicate over public Nostr relays with end-to-end PBKDF2/AES-GCM encryption. Rooms are ephemeral and no chat or playback history is stored on any server.</li>
+                    <li><strong>Delete it</strong> by clearing data in Android Settings or uninstalling OpenTube.</li>
                 </ul>
             </>
         ),
@@ -100,7 +88,7 @@ const sections: LegalSection[] = [
         title: 'What the app sends, and to whom',
         content: (
             <>
-                <p>To show you videos and music, Flow talks directly to these services. Every request comes from your own IP address. Flow has no servers of its own and doesn't route anything through us, so we never see it. Each service handles your requests under its own privacy policy.</p>
+                <p>To deliver content, OpenTube communicates directly with YouTube endpoints and the verified services below. OpenTube has no proprietary tracking servers.</p>
                 <Rows rows={services.map(s => ({ title: s.name, body: s.gets, note: s.when }))} />
             </>
         ),
@@ -110,7 +98,7 @@ const sections: LegalSection[] = [
         title: 'Permissions',
         content: (
             <>
-                <p>What each Android permission Flow asks for is used for.</p>
+                <p>Detailed explanation for each Android permission requested by OpenTube.</p>
                 <Rows rows={permissions.map(p => ({ title: p.name, body: p.why }))} />
             </>
         ),
@@ -119,31 +107,7 @@ const sections: LegalSection[] = [
         id: 'telemetry',
         title: 'Analytics and crash reports',
         content: (
-            <p>Flow contains no analytics, tracking or crash-reporting code. We have no way of knowing how you use the app or whether it crashed. If something goes wrong, you can copy the error details and <a href="https://github.com/Flow-Tube/Flow/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer">report it on GitHub</a> yourself.</p>
-        ),
-    },
-    {
-        id: 'browser-extension',
-        title: 'The browser extension',
-        content: (
-            <ul>
-                <li>It reads the ID of the YouTube or YouTube Music video you act on, plus a timestamp or playlist if there is one.</li>
-                <li>It sends that only to the Flow desktop app on your own computer, through <strong>127.0.0.1</strong> or a <strong>flow://</strong> link. It contacts no other server and has no analytics.</li>
-                <li>It needs access to youtube.com, m.youtube.com and music.youtube.com to show its buttons, plus the right-click menu and storage for its settings. Access to 127.0.0.1 is optional and only requested if you turn on silent mode.</li>
-            </ul>
-        ),
-    },
-    {
-        id: 'this-website',
-        title: 'This website',
-        content: (
-            <ul>
-                <li>It's hosted on <strong>Cloudflare Pages</strong>, so Cloudflare handles your requests and sees your IP address and the pages you request.</li>
-                <li>Live numbers, download links, release notes and the contributor list load from <strong>assets.flow-tube.org</strong>, which is hosted on <strong>GitHub Pages</strong>, so GitHub sees your IP address when these pages load them.</li>
-                <li>Its fonts are served from this site. Nothing loads from Google.</li>
-                <li>The <Link to="/about">About</Link> page loads contributor pictures from <strong>GitHub</strong>, so GitHub sees your IP address when you open it.</li>
-                <li>Your light or dark mode choice is saved in your browser. There are no cookies, analytics or trackers.</li>
-            </ul>
+            <p>OpenTube contains zero analytics, tracking, or automated telemetry. If an issue occurs, you can report it directly on our <a href="https://github.com/Masthan008/OpenTube/issues" target="_blank" rel="noopener noreferrer">GitHub repository</a>.</p>
         ),
     },
     {
@@ -151,8 +115,8 @@ const sections: LegalSection[] = [
         title: 'Changes and contact',
         content: (
             <>
-                <p>When this policy changes, the date at the top changes, and the edit is visible in the website's public repository on GitHub.</p>
-                <p>Questions? Open an issue on <a href="https://github.com/Flow-Tube/Flow/issues" target="_blank" rel="noopener noreferrer">GitHub</a> or ask on <a href="https://reddit.com/r/flow_official" target="_blank" rel="noopener noreferrer">r/Flow_Official</a>.</p>
+                <p>Any updates to this policy are tracked transparently in the public GitHub repository.</p>
+                <p>Questions or security disclosures? Please submit an issue on <a href="https://github.com/Masthan008/OpenTube/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
             </>
         ),
     },
@@ -164,8 +128,8 @@ export function PrivacyPolicy() {
             kicker="Privacy Policy"
             title="Your data"
             accent="stays yours."
-            updated="7 November 2026"
-            intro={<p>Flow has no accounts, no servers of its own and no analytics. What you do in the app stays on your phone. To show you videos and music, the app talks directly to YouTube and a few other services, listed below with exactly what each one receives.</p>}
+            updated="21 November 2026"
+            intro={<p>OpenTube has no user accounts, no tracking servers, and zero telemetry. Everything you watch, search, or listen to remains solely on your personal device. To stream media, the app interfaces with YouTube and decentralized Nostr relays, outlined in full below.</p>}
             sections={sections}
         />
     )

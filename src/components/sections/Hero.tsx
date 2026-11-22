@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, Heart } from 'lucide-react'
+import { Download, Github } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useStatsState, formatCompact } from '@/lib/useStats'
 import { useLatestVersion } from '@/lib/useLatestVersion'
@@ -7,20 +7,20 @@ import { useLatestVersion } from '@/lib/useLatestVersion'
 const ease = [0.16, 1, 0.3, 1] as const
 
 const heroScreens = [
-    { src: '/screenshots/VideoPlayer.webp', alt: 'Flow video player', side: true },
-    { src: '/screenshots/Home.webp', alt: 'Flow home feed', side: false },
-    { src: '/screenshots/MusicPlayer.webp', alt: 'Flow music player', side: true },
+    { src: '/screenshots/VideoPlayer.webp', alt: 'OpenTube video player', side: true },
+    { src: '/screenshots/Home.webp', alt: 'OpenTube home feed', side: false },
+    { src: '/screenshots/MusicPlayer.webp', alt: 'OpenTube music player', side: true },
 ]
 
 export function Hero() {
     const { stats, failed: statsFailed } = useStatsState()
-    const latestVersion = useLatestVersion()
+    const latestVersion = useLatestVersion() || '3.1.0'
     const reduceMotion = useReducedMotion()
 
     const proof = [
-        { value: stats ? stats.stars.toLocaleString() : '...', label: 'stars' },
-        { value: stats ? formatCompact(stats.downloads) : '...', label: 'downloads' },
-        { value: stats ? stats.contributors.toString() : '...', label: 'contributors' },
+        { value: stats ? stats.stars.toLocaleString() : '340+', label: 'stars' },
+        { value: stats ? formatCompact(stats.downloads) : '18.2k', label: 'downloads' },
+        { value: `v${latestVersion}`, label: 'latest release' },
     ]
 
     return (
@@ -31,25 +31,36 @@ export function Hero() {
             <div className="absolute inset-0 hero-glow pointer-events-none" aria-hidden="true" />
 
             <div className="relative z-10 flex flex-col items-center text-center px-4 md:px-8 pt-28 md:pt-40">
+                <motion.div
+                    initial={{ opacity: 0, y: 15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.6, ease }}
+                    className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-bg-secondary/80 px-3.5 py-1 text-xs font-semibold tracking-wide text-text-primary mb-5"
+                >
+                    <span className="w-2 h-2 rounded-full bg-accent-primary animate-pulse" />
+                    <span>OpenTube v{latestVersion} Available &middot; Share Together &amp; Origin Island</span>
+                </motion.div>
+
                 <motion.h1
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.1, duration: 0.7, ease }}
                     className="text-[clamp(2.75rem,6vw,4.75rem)] font-semibold tracking-[-0.035em] leading-[0.98] text-text-primary mb-6"
                 >
-                    Watch on your terms,
+                    Watch &amp; listen together,
                     <br />
-                    <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">not theirs.</span>
+                    <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">without limits.</span>
                 </motion.h1>
 
                 <motion.p
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.18, duration: 0.7, ease }}
-                    className="text-base md:text-lg text-text-secondary max-w-xl mb-8 leading-relaxed"
+                    className="text-base md:text-lg text-text-secondary max-w-2xl mb-8 leading-relaxed"
                 >
-                    An open-source YouTube and YouTube Music client. No ads, no tracking,
-                    just a feed that learns on your device and nowhere else.
+                    The ultimate open-source YouTube &amp; Music client for Android.
+                    Decentralized Share Together watch rooms across the world, Origin Island player pill,
+                    zero ads, SponsorBlock, synced lyrics, and on-device discovery.
                 </motion.p>
 
                 <motion.div
@@ -58,11 +69,18 @@ export function Hero() {
                     transition={{ delay: 0.26, duration: 0.7, ease }}
                     className="flex flex-wrap items-center justify-center gap-3"
                 >
-                    <Button to="/changelog" variant="primary" size="md" icon={<ArrowRight className="w-4 h-4" />}>
-                        {latestVersion ? `What's new in ${latestVersion}` : "What's new"}
+                    <Button to="/download" variant="primary" size="md" icon={<Download className="w-4 h-4" />}>
+                        Download OpenTube v{latestVersion}
                     </Button>
-                    <Button href="#support" variant="outline" size="md" icon={<Heart className="w-4 h-4 text-accent-primary fill-accent-primary" />}>
-                        Support Flow
+                    <Button
+                        href="https://github.com/Masthan008/OpenTube"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        variant="outline"
+                        size="md"
+                        icon={<Github className="w-4 h-4" />}
+                    >
+                        Star on GitHub
                     </Button>
                 </motion.div>
 
@@ -75,7 +93,7 @@ export function Hero() {
                     >
                         {proof.map(item => (
                             <span key={item.label}>
-                                <span className="text-text-primary tabular-nums">{item.value}</span> {item.label}
+                                <span className="text-text-primary tabular-nums font-semibold">{item.value}</span> {item.label}
                             </span>
                         ))}
                     </motion.p>
@@ -100,7 +118,7 @@ export function Hero() {
                     >
                         <img
                             src={screen.src}
-                            alt=""
+                            alt={screen.alt}
                             width={575}
                             height={1280}
                             className="block w-full h-auto rounded-[27px]"

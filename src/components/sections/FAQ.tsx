@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Link2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { Section } from '@/components/layout/Section'
 import { FadeIn } from '@/components/ui/TextReveal'
 import { cn } from '@/lib/utils'
@@ -24,77 +24,67 @@ interface Question {
 
 const groups: { label: string; questions: Question[] }[] = [
     {
-        label: 'Getting Flow',
+        label: 'Getting OpenTube',
         questions: [
             {
                 id: 'faq-cost',
-                question: 'What does Flow cost?',
-                answer: <>Nothing. No ads, no premium tier, and no data sold. Flow is GPL-3.0 licensed and funded by people who choose to donate.</>,
+                question: 'What does OpenTube cost?',
+                answer: <>Nothing. Zero ads, no subscription, and no paywalled features. OpenTube is 100% free and open-source under the GPL-3.0 license.</>,
             },
             {
                 id: 'faq-install',
-                question: 'How do I install it?',
-                answer: <>The <Page to="/download">Download page</Page> picks the right file for your device. You can also add Flow to <Ext href="https://apt.izzysoft.de/packages/io.github.aedev.flow">IzzyOnDroid</Ext> or <Ext href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Flow-Tube/Flow/">Obtainium</Ext> for automatic updates. No store account needed. Flow runs on Android 8.0 and newer, and you can <Ext href="https://github.com/Flow-Tube/Flow#cert">verify the APK</Ext> before installing.</>,
+                question: 'How do I install OpenTube?',
+                answer: <>Visit our <Page to="/download">Download page</Page> to download the release APK for your device architecture (ARM64, Universal, or FOSS). Open the APK on your Android device (Android 8.0+ supported) and confirm installation.</>,
             },
             {
                 id: 'faq-updates',
                 question: 'How do I get updates?',
-                answer: <>The GitHub build checks for updates itself, from Settings. IzzyOnDroid and Obtainium update Flow for you. Want new features early? <Page to="/download#nightly">Flow Nightly</Page> installs next to the stable app and updates itself.</>,
+                answer: <>The GitHub release build includes a built-in update checker in Settings that notifies you whenever a new release is published. You can also follow our <Ext href="https://github.com/Masthan008/OpenTube/releases">GitHub Releases page</Ext>.</>,
             },
             {
                 id: 'faq-import',
-                question: 'Can I bring my subscriptions and history?',
-                answer: <>Yes. Import a Google Takeout ZIP for your YouTube subscriptions, watch history and playlists in one go, or import from NewPipe, LibreTube or a Flow backup. You can export everything the same way, or schedule automatic backups to a folder.</>,
-            },
-            {
-                id: 'faq-tv-desktop',
-                question: 'Does it work on Android TV and desktop?',
-                answer: <>Android TV, yes: it has its own interface built for the remote. The desktop app for Windows, macOS and Linux is in beta, written in Rust on Tauri 2, and you can <Page to="/download">download it now</Page>.</>,
-            },
-            {
-                id: 'faq-extension',
-                question: 'Is there a browser extension?',
-                answer: <>Yes. It adds Watch in Flow and Download buttons to YouTube and YouTube Music in Chrome, Edge, Brave, Opera, Vivaldi and Firefox, and hands the video to the Flow desktop app. Get it from the <Page to="/download#browser-extension">Download page</Page>.</>,
+                question: 'Can I import my subscriptions and playlists?',
+                answer: <>Yes! OpenTube supports importing subscriptions, watch history, and playlists from Google Takeout ZIP files, NewPipe exports, and LibreTube backups. You can also export your OpenTube library anytime.</>,
             },
         ],
     },
     {
-        label: 'Privacy',
+        label: 'Share Together & Features',
+        questions: [
+            {
+                id: 'faq-share-together',
+                question: 'How does Share Together connect users across different cities?',
+                answer: <>Share Together uses a decentralized pool of public Nostr relays with end-to-end PBKDF2/AES-GCM encryption and BIP-340 Schnorr signatures. You don't need to be on the same Wi-Fi. If you are in Hyderabad and your friend is in Chennai, you simply share your 8-character room code (e.g. OT-ABCD-EFGH), and your playback, chat, and reactions sync automatically in real time.</>,
+            },
+            {
+                id: 'faq-origin-island',
+                question: 'What is Origin Island?',
+                answer: <>Origin Island is a non-intrusive playback pill capsule at the top of the interface inspired by Vivo OriginOS and Oppo Island. It displays active track titles, audio progress waveforms, and quick media controls without obscuring your view.</>,
+            },
+            {
+                id: 'faq-open-animation',
+                question: 'What is OpenAnimation?',
+                answer: <>OpenAnimation is our fluid choreography system built on Jetpack Compose Material 3 spring curves, providing silky smooth 120Hz transitions when expanding players and opening cards.</>,
+            },
+        ],
+    },
+    {
+        label: 'Privacy & The Project',
         questions: [
             {
                 id: 'faq-account',
                 question: 'Do I need a Google account?',
-                answer: <>No. Flow works without signing in. Your subscriptions, history and preferences are stored on your phone.</>,
+                answer: <>No. OpenTube works completely without Google services or login. Your subscriptions, playlists, and history are kept safely on your device.</>,
             },
             {
-                id: 'faq-engine',
-                question: 'How does the recommendation engine stay private?',
-                answer: <>FlowNeuro runs on your phone and keeps what it learns in a file there. You can see it, boost or block topics, or erase it. <Page to="/how-it-works">How it works</Page> explains every rule.</>,
+                id: 'faq-privacy',
+                question: 'Does OpenTube track or collect user data?',
+                answer: <>Zero tracking, zero analytics, zero telemetry. All recommendations and history are stored locally in Room databases on your phone hardware. Review our <Page to="/privacy">Privacy Policy</Page> for details.</>,
             },
             {
-                id: 'faq-network',
-                question: 'What does Flow send over the internet?',
-                answer: <>Requests to YouTube for videos and music, and the video ID to SponsorBlock, DeArrow and Return YouTube Dislike. Lyrics, song recognition, casting and Discord Rich Presence only contact their services when you use them. The <Page to="/privacy">Privacy Policy</Page> lists every one.</>,
-            },
-        ],
-    },
-    {
-        label: 'The project',
-        questions: [
-            {
-                id: 'faq-affiliated',
-                question: 'Is Flow affiliated with YouTube?',
-                answer: <>No. Flow is an independent, open-source client for YouTube's public catalog. It doesn't host, upload or redistribute any content, and it isn't endorsed by YouTube or Google.</>,
-            },
-            {
-                id: 'faq-builds',
-                question: 'What\'s the difference between the GitHub and FOSS builds?',
-                answer: <>The GitHub build includes the in-app updater and Discord Rich Presence. The FOSS build leaves both out. Everything else is the same.</>,
-            },
-            {
-                id: 'faq-help',
-                question: 'How can I help?',
-                answer: <>Report bugs, suggest features, <Ext href="https://hosted.weblate.org/engage/flow/">translate Flow</Ext> or send code on <Ext href="https://github.com/Flow-Tube/Flow">GitHub</Ext>. If code isn't your thing, starring the repo and telling a friend helps more than you'd think.</>,
+                id: 'faq-github',
+                question: 'Where can I find the source code or report issues?',
+                answer: <>The complete source code is hosted on GitHub at <Ext href="https://github.com/Masthan008/OpenTube">Masthan008/OpenTube</Ext>. Feel free to star the repo, open issues, and contribute improvements!</>,
             },
         ],
     },
@@ -134,63 +124,56 @@ export function FAQ() {
                         <div className="lg:sticky lg:top-32">
                             <p className="kicker mb-4">04 &middot; FAQ</p>
                             <h2 className="text-4xl md:text-5xl font-semibold tracking-[-0.035em] leading-[1.02] text-text-primary mb-5">
-                                Asked and{' '}
-                                <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">answered.</span>
+                                Common{' '}
+                                <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">questions.</span>
                             </h2>
                             <p className="text-text-secondary leading-relaxed">
-                                Didn't find yours? Ask on{' '}
-                                <Ext href="https://reddit.com/r/flow_official">r/Flow_Official</Ext>
-                                {' '}or{' '}
-                                <Ext href="https://github.com/Flow-Tube/Flow/issues">open an issue</Ext>.
+                                Have another question or need assistance? Open a discussion on{' '}
+                                <Ext href="https://github.com/Masthan008/OpenTube/issues">GitHub Issues</Ext>.
                             </p>
                         </div>
                     </FadeIn>
 
                     <div className="lg:col-span-8 space-y-10">
                         {groups.map(group => (
-                            <FadeIn key={group.label}>
-                                <p className="kicker mb-2">{group.label}</p>
-                                <div className="border-b border-border-subtle">
+                            <div key={group.label}>
+                                <h3 className="kicker mb-4 text-text-primary">{group.label}</h3>
+                                <div className="divide-y divide-border-subtle border-y border-border-subtle">
                                     {group.questions.map(q => {
                                         const isOpen = open.has(q.id)
                                         return (
-                                            <div key={q.id} id={q.id} className="group border-t border-border-subtle scroll-mt-24">
-                                                <div className="flex items-center gap-2">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => toggle(q.id)}
-                                                        aria-expanded={isOpen}
-                                                        aria-controls={`${q.id}-answer`}
-                                                        className="flex flex-1 items-center justify-between gap-6 py-5 text-left"
-                                                    >
-                                                        <h3 className="font-display text-lg md:text-xl font-semibold tracking-[-0.01em] text-text-primary">
-                                                            {q.question}
-                                                        </h3>
-                                                        <Plus
-                                                            className={cn('w-5 h-5 shrink-0 text-text-muted transition-transform duration-300', isOpen && 'rotate-45 text-text-primary')}
-                                                            strokeWidth={1.75}
-                                                            aria-hidden="true"
-                                                        />
-                                                    </button>
-                                                    <a
-                                                        href={`#${q.id}`}
-                                                        aria-label={`Link to "${q.question}"`}
-                                                        className="order-first -ml-7 w-5 opacity-0 group-hover:opacity-100 focus:opacity-100 text-text-muted hover:text-text-primary transition-opacity hidden md:block"
-                                                    >
-                                                        <Link2 className="w-4 h-4" aria-hidden="true" />
-                                                    </a>
-                                                </div>
+                                            <div key={q.id} id={q.id} className="py-5 scroll-mt-24">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => toggle(q.id)}
+                                                    aria-expanded={isOpen}
+                                                    aria-controls={`answer-${q.id}`}
+                                                    className="w-full flex items-center justify-between text-left gap-4 group"
+                                                >
+                                                    <span className="font-display text-lg md:text-xl font-semibold tracking-[-0.01em] text-text-primary group-hover:text-accent-primary transition-colors">
+                                                        {q.question}
+                                                    </span>
+                                                    <span className={cn(
+                                                        'w-8 h-8 rounded-full border border-border-subtle flex items-center justify-center shrink-0 transition-transform duration-200',
+                                                        isOpen && 'rotate-45'
+                                                    )}>
+                                                        <Plus className="w-4 h-4 text-text-secondary" />
+                                                    </span>
+                                                </button>
+
                                                 <AnimatePresence initial={false}>
                                                     {isOpen && (
                                                         <motion.div
-                                                            id={`${q.id}-answer`}
+                                                            id={`answer-${q.id}`}
                                                             initial={{ height: 0, opacity: 0 }}
                                                             animate={{ height: 'auto', opacity: 1 }}
                                                             exit={{ height: 0, opacity: 0 }}
-                                                            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                                                            transition={{ duration: 0.2 }}
                                                             className="overflow-hidden"
                                                         >
-                                                            <p className="text-text-secondary leading-relaxed pb-6 pr-10 max-w-2xl">{q.answer}</p>
+                                                            <div className="pt-3 text-text-secondary leading-relaxed text-[15px]">
+                                                                {q.answer}
+                                                            </div>
                                                         </motion.div>
                                                     )}
                                                 </AnimatePresence>
@@ -198,7 +181,7 @@ export function FAQ() {
                                         )
                                     })}
                                 </div>
-                            </FadeIn>
+                            </div>
                         ))}
                     </div>
                 </div>

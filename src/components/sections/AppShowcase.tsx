@@ -48,17 +48,16 @@ export function AppShowcase() {
                 <FadeIn>
                     <p className="kicker mb-4">01 &middot; Every Screen</p>
                     <h2 className="text-4xl md:text-5xl font-bold tracking-tight text-text-primary mb-6">
-                        From pocket to desktop.
+                        From pocket to large screens.
                     </h2>
                     <p className="text-lg text-text-secondary max-w-2xl leading-relaxed">
-                        The same engine, native everywhere. Flow runs on Android and Android TV today,
-                        and the desktop app for Windows, Linux, and macOS, written in Rust
-                        on Tauri 2, is in beta.
+                        Pure Material 3 Expressive aesthetics, adaptive responsive layouts, and silky smooth 120Hz gestures.
+                        OpenTube delivers an uncompromising experience across phones, foldables, tablets, and Android TV.
                     </p>
                 </FadeIn>
             </div>
 
-            <StripLabel title="Android" note="Available Now" />
+            <StripLabel title="Android &middot; Phone &amp; Tablet" note="v3.1.0 Stable" />
             <div className="marquee w-full mb-14 md:mb-16">
                 <div className="marquee-track flex w-max gap-6 md:gap-8">
                     {[...mobileScreens, ...mobileScreens].map((screen, i) => (
@@ -66,7 +65,7 @@ export function AppShowcase() {
                             <div className="aspect-[1/2.16] rounded-2xl border border-border-subtle bg-bg-primary overflow-hidden">
                                 <img
                                     src={screen.src}
-                                    alt={`Flow on Android: ${screen.label}`}
+                                    alt={`OpenTube on Android: ${screen.label}`}
                                     loading="lazy"
                                     className="w-full h-full object-cover"
                                 />
@@ -77,19 +76,19 @@ export function AppShowcase() {
                 </div>
             </div>
 
-            <StripLabel title="Windows &middot; Linux &middot; macOS" note="Rust + Tauri 2 &middot; Beta" />
+            <StripLabel title="Desktop &amp; Big Screen Experience" note="Responsive Architecture" />
             <div className="marquee w-full">
                 <div className="marquee-track marquee-track-reverse flex w-max gap-6 md:gap-8" style={{ animationDuration: '70s' }}>
                     {[...desktopScreens, ...desktopScreens].map((screen, i) => (
                         <figure key={i} className="shrink-0 w-[340px] md:w-[440px]">
                             <div className="relative aspect-[16/10] rounded-xl border border-border-subtle bg-bg-primary overflow-hidden">
                                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-                                    <img src="/flow-icon.svg" alt="" className="w-8 h-8 opacity-40" />
+                                    <img src="/opentube-icon.svg" alt="" className="w-8 h-8 opacity-40" />
                                     <span className="kicker">{screen.label}</span>
                                 </div>
                                 <img
                                     src={screen.src}
-                                    alt={`Flow on desktop: ${screen.label}`}
+                                    alt={`OpenTube layout: ${screen.label}`}
                                     loading="lazy"
                                     className="relative w-full h-full object-cover"
                                     onError={(e) => { e.currentTarget.style.display = 'none' }}

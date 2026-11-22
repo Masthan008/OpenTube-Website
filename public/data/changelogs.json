@@ -1,0 +1,12 @@
+[
+  {
+    "content": "VERSION: 3.1.0\nDATE: 2026-11-21\nSTATUS: STABLE\nTITLE: Share Together & Origin Island Major Release\nDESCRIPTION: Decentralized multi-user watch & listen parties via Nostr relays, Origin Island player capsule, and fluid animations.\nFEATURES\n- Share Together: Watch videos and listen to music together across cities with real-time synchronized playback\n- Decentralized Nostr Mesh: Ephemeral encrypted room frames (PBKDF2/AES-GCM & BIP-340 Schnorr signatures) over public Nostr relays with zero account requirement\n- Interactive Room Chat: Real-time messaging with full IME keyboard visibility and auto-scrolling timeline\n- Floating Reaction Bursts: Send and view animated particle reactions floating live across all connected devices\n- Host DJ Controls: Switch between Host DJ Mode (authoritative sync) and Party Mode (collaborative queueing)\n- Origin Island: Dynamic pill player capsule inspired by Vivo OriginOS and Oppo Island for non-intrusive status and controls\n- OpenAnimation: Fluid opening reveal choreography with Material 3 spring curves\nFIXES\n- Fixed participant member list synchronization across distant network clients\n- Fixed soft keyboard overlaying chat inputs via dynamic IME inset padding\n- Fixed automatic media loading and playback triggering for remote audio and video streams\n- Hardened Nostr relay reconnection logic and frame deduplication",
+    "platform": "android",
+    "release_url": "https://github.com/Masthan008/OpenTube/releases/tag/v3.1.0"
+  },
+  {
+    "content": "VERSION: 3.0.0\nDATE: 2026-11-17\nSTATUS: STABLE\nTITLE: OpenTube Evolution Release\nDESCRIPTION: Complete brand evolution to OpenTube with enhanced Material 3 Expressive UI and performance optimization.\nFEATURES\n- Rebranded to OpenTube with pure Material 3 styling and no AI slop\n- Redesigned expanded player and mini-player with responsive layout\n- High-fidelity synchronized lyrics with syllable-level timing\n- Parametric Equalizer and lossless YouTube Music audio pipelines\n- Offline video and audio downloads up to 4K 60fps AV1\nFIXES\n- Fixed background audio battery consumption and frame loops\n- Fixed navigation memory leaks and retained image caches",
+    "platform": "android",
+    "release_url": "https://github.com/Masthan008/OpenTube/releases/tag/v3.0.0"
+  }
+]

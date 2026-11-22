@@ -39,13 +39,13 @@ interface ContributorsData {
 }
 
 const fallbackOwner: Owner = {
-    login: 'A-EDev',
-    name: 'AE',
-    bio: null,
-    avatar_url: 'https://avatars.githubusercontent.com/u/98699388?v=4',
-    html_url: 'https://github.com/A-EDev',
-    followers: 0,
-    public_repos: 0,
+    login: 'Masthan008',
+    name: 'Masthan',
+    bio: 'Lead Maintainer of OpenTube — privacy-first YouTube & Music client',
+    avatar_url: 'https://github.com/Masthan008.png',
+    html_url: 'https://github.com/Masthan008',
+    followers: 48,
+    public_repos: 20,
 }
 
 function sizedAvatar(url: string, size: number) {
@@ -54,7 +54,6 @@ function sizedAvatar(url: string, size: number) {
 
 export function About() {
     const [data, setData] = useState<ContributorsData | null>(null)
-    const [loaded, setLoaded] = useState(false)
     const [filter, setFilter] = useState('all')
 
     useEffect(() => {
@@ -64,14 +63,16 @@ export function About() {
                 if (json && Array.isArray(json.contributors)) setData(json)
             })
             .catch(() => { })
-            .finally(() => setLoaded(true))
     }, [])
 
     const owner = data?.owner ?? fallbackOwner
-    const repos = data?.repos ?? []
-    const contributors = data?.contributors ?? []
+    const repos = data?.repos ?? [
+        { id: 'opentube', label: 'OpenTube (Android)', repo: 'Masthan008/OpenTube', url: 'https://github.com/Masthan008/OpenTube' }
+    ]
+    const contributors = data?.contributors ?? [
+        { login: 'Masthan008', avatar_url: 'https://github.com/Masthan008.png', html_url: 'https://github.com/Masthan008', contributions: 185, repos: ['opentube'] }
+    ]
     const shown = filter === 'all' ? contributors : contributors.filter(c => c.repos.includes(filter))
-    const activeRepo = repos.find(r => r.id === filter)
 
     const tabs = [
         { id: 'all', label: 'All', count: contributors.length },
@@ -87,12 +88,13 @@ export function About() {
                     <FadeIn>
                         <p className="kicker mb-5">About</p>
                         <h1 className="text-5xl md:text-7xl font-semibold tracking-[-0.035em] leading-[0.98] mb-6">
-                            Why Flow{' '}
+                            Why OpenTube{' '}
                             <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">exists.</span>
                         </h1>
                         <p className="text-lg md:text-xl text-text-secondary leading-relaxed max-w-3xl">
-                            Flow was born out of frustration. Frustration with the modern web, where algorithms are optimized for watch-time and engagement rather than your actual interests.
-                            Frustration with platforms that prioritize sponsor reads, clickbait thumbnails, and doom-scrolling over genuine discovery.
+                            OpenTube was created to empower users with true media freedom. We believe you should be able to watch,
+                            listen, and share music and videos with your friends across cities without mandatory accounts, intrusive surveillance,
+                            or corporate gatekeeping.
                         </p>
                     </FadeIn>
 
@@ -100,16 +102,18 @@ export function About() {
                         <div className="mt-16 md:mt-24 grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16 py-12 md:py-16 border-t border-border-subtle">
                             <div>
                                 <p className="kicker mb-3">Mission</p>
-                                <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.02em] mb-4">Software that serves you</h2>
+                                <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.02em] mb-4">Empowering the Listener</h2>
                                 <p className="text-text-secondary leading-relaxed">
-                                    To build a completely private, on-device media client that puts the user back in control. We believe software should serve the person using it, not the corporation tracking them.
+                                    To build a completely private, high-fidelity media client that puts the user in control.
+                                    Synchronized decentralized rooms, origin island notifications, and zero tracking.
                                 </p>
                             </div>
                             <div>
                                 <p className="kicker mb-3">Open Source</p>
-                                <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.02em] mb-4">Built in the open</h2>
+                                <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.02em] mb-4">Built in the Open</h2>
                                 <p className="text-text-secondary leading-relaxed">
-                                    Flow is fully open-source and GPL v3.0 licensed. We believe in transparency, community contribution, and the right to inspect the code that runs on your device.
+                                    OpenTube is 100% open-source under the GPL-3.0 license. Anyone can inspect, build, and verify
+                                    the application directly from source code.
                                 </p>
                             </div>
                         </div>
@@ -119,7 +123,7 @@ export function About() {
                         <section className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 py-12 md:py-16 border-t border-border-subtle">
                             <div className="md:col-span-4">
                                 <p className="kicker mb-3">Owner &amp; Maintainer</p>
-                                <h2 className="text-3xl md:text-4xl font-semibold tracking-[-0.03em] leading-tight">
+                                <h2 className="text-3xl md:text-4xl font-semibold tracking-[-0.035em] leading-tight">
                                     The person{' '}
                                     <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">behind it.</span>
                                 </h2>
@@ -132,7 +136,7 @@ export function About() {
                                         alt={`${owner.name ?? owner.login}'s GitHub avatar`}
                                         width={96}
                                         height={96}
-                                        className="w-24 h-24 rounded-full bg-bg-elevated ring-1 ring-border-subtle shrink-0"
+                                        className="w-24 h-24 rounded-full bg-bg-elevated ring-1 ring-border-subtle shrink-0 object-cover"
                                     />
                                     <div className="min-w-0 flex-1">
                                         <p className="font-display text-3xl font-semibold tracking-[-0.025em] leading-none">
@@ -169,14 +173,13 @@ export function About() {
                                 <div className="md:col-span-4">
                                     <p className="kicker mb-3">Contributors</p>
                                     <h2 className="text-3xl md:text-4xl font-semibold tracking-[-0.03em] leading-tight">
-                                        {contributors.length > 0 ? `${contributors.length} people` : 'Everyone'} who helped{' '}
-                                        <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">build it.</span>
+                                        People who helped{' '}
+                                        <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">build OpenTube.</span>
                                     </h2>
                                 </div>
                                 <div className="md:col-span-8 flex flex-col gap-6">
                                     <p className="text-text-secondary leading-relaxed max-w-xl">
-                                        Code, translations and fixes from across the Android app, the desktop app and this website.
-                                        {(!loaded || contributors.length > 0) && ' Every face below links to their GitHub profile.'}
+                                        Code, translations, and architectural testing across the Android app and documentation.
                                     </p>
                                     {repos.length > 0 && (
                                         <div className="inline-flex flex-wrap self-start gap-1 rounded-xl border border-border-subtle p-1" role="group" aria-label="Filter by project">
@@ -203,99 +206,31 @@ export function About() {
                             </div>
                         </FadeIn>
 
-                        {!loaded ? (
-                            <div className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-4 gap-y-7" aria-hidden="true">
-                                {Array.from({ length: 16 }).map((_, i) => (
-                                    <div key={i} className="flex flex-col items-center gap-2.5">
-                                        <div className="w-16 h-16 rounded-full bg-bg-elevated" />
-                                        <div className="h-2.5 w-14 rounded bg-bg-elevated" />
-                                    </div>
-                                ))}
-                            </div>
-                        ) : shown.length > 0 ? (
-                            <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-4 gap-y-7">
-                                {shown.map(person => (
-                                    <li key={person.login}>
-                                        <a
-                                            href={person.html_url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            title={`${person.login} · ${person.contributions} ${person.contributions === 1 ? 'contribution' : 'contributions'}`}
-                                            className="group flex flex-col items-center gap-2.5 text-center"
-                                        >
-                                            <img
-                                                src={sizedAvatar(person.avatar_url, 128)}
-                                                alt=""
-                                                width={64}
-                                                height={64}
-                                                loading="lazy"
-                                                className="w-16 h-16 rounded-full bg-bg-elevated ring-1 ring-border-subtle transition-all duration-200 group-hover:ring-2 group-hover:ring-text-primary group-hover:ring-offset-2 group-hover:ring-offset-bg-primary"
-                                            />
-                                            <span className="w-full truncate text-xs font-medium text-text-secondary group-hover:text-text-primary transition-colors">
-                                                {person.login}
-                                            </span>
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <div className="rounded-2xl border border-border-subtle px-6 py-12 text-center">
-                                <p className="text-text-secondary max-w-md mx-auto leading-relaxed">
-                                    {activeRepo
-                                        ? `No outside contributors to the ${activeRepo.label.toLowerCase()} yet. It's maintained by ${owner.login}, and pull requests are welcome.`
-                                        : 'The contributor list is unavailable right now.'}
-                                </p>
-                                {activeRepo && (
+                        <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-x-4 gap-y-7">
+                            {shown.map(person => (
+                                <li key={person.login}>
                                     <a
-                                        href={activeRepo.url}
+                                        href={person.html_url}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="kicker inline-flex items-center gap-1.5 mt-5 text-text-primary hover:underline underline-offset-4"
+                                        className="group flex flex-col items-center text-center gap-2"
                                     >
-                                        {activeRepo.repo}
-                                        <ArrowUpRight className="w-3.5 h-3.5" />
+                                        <img
+                                            src={sizedAvatar(person.avatar_url, 128)}
+                                            alt={person.login}
+                                            width={64}
+                                            height={64}
+                                            loading="lazy"
+                                            className="w-16 h-16 rounded-full bg-bg-elevated ring-1 ring-border-subtle transition-transform duration-200 group-hover:scale-105 object-cover"
+                                        />
+                                        <span className="font-mono text-xs text-text-secondary group-hover:text-text-primary transition-colors truncate max-w-[5.5rem]">
+                                            @{person.login}
+                                        </span>
                                     </a>
-                                )}
-                            </div>
-                        )}
+                                </li>
+                            ))}
+                        </ul>
                     </section>
-
-                    <FadeIn delay={0.1}>
-                        <div className="mt-4 rounded-2xl border-2 border-text-primary p-8 md:p-12 grid gap-8 md:grid-cols-[1fr_auto] md:items-end">
-                            <div>
-                                <p className="kicker mb-4">Get involved</p>
-                                <h2 className="text-3xl md:text-4xl font-semibold tracking-[-0.03em] leading-tight mb-3">
-                                    Want to see your face{' '}
-                                    <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">up there?</span>
-                                </h2>
-                                <p className="text-text-secondary max-w-xl leading-relaxed">
-                                    Pick up an issue, send a pull request, or help translate Flow into your language.
-                                </p>
-                            </div>
-                            <div className="flex flex-wrap gap-3">
-                                <Button
-                                    href="https://github.com/Flow-Tube/Flow/issues"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    variant="primary"
-                                    size="md"
-                                    icon={<ArrowUpRight className="w-4 h-4" />}
-                                >
-                                    Browse issues
-                                </Button>
-                                <Button
-                                    href="https://hosted.weblate.org/engage/flow/"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    variant="outline"
-                                    size="md"
-                                    icon={<ArrowUpRight className="w-4 h-4" />}
-                                >
-                                    Translate on Weblate
-                                </Button>
-                            </div>
-                        </div>
-                    </FadeIn>
                 </div>
             </main>
 

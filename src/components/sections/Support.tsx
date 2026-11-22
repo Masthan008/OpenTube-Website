@@ -15,10 +15,10 @@ const cryptoAddresses = [
 ]
 
 const timeLinks = [
-    { title: 'Report a bug', description: 'Opens the bug report form on GitHub.', href: 'https://github.com/Flow-Tube/Flow/issues/new?template=bug_report.yml' },
-    { title: 'Suggest a feature', description: 'Opens the feature request form.', href: 'https://github.com/Flow-Tube/Flow/issues/new?template=feature_request.yml' },
-    { title: 'Translate Flow', description: 'Help Flow speak your language on Weblate.', href: 'https://hosted.weblate.org/engage/flow/' },
-    { title: 'Contribute code', description: 'Read the contributing guide and send a pull request.', href: 'https://github.com/Flow-Tube/Flow/blob/main/CONTRIBUTING.md' },
+    { title: 'Report an issue', description: 'Open a bug report on GitHub.', href: 'https://github.com/Masthan008/OpenTube/issues' },
+    { title: 'Suggest a feature', description: 'Share new ideas and enhancements.', href: 'https://github.com/Masthan008/OpenTube/issues' },
+    { title: 'Star the repository', description: 'Show your support on GitHub.', href: 'https://github.com/Masthan008/OpenTube' },
+    { title: 'Contribute code', description: 'Open pull requests and improve OpenTube.', href: 'https://github.com/Masthan008/OpenTube' },
 ]
 
 function useCommunityCounts() {
@@ -77,11 +77,11 @@ export function Support() {
                     <p className="kicker mb-4">05 &middot; Support</p>
                     <h2 className="text-4xl md:text-5xl font-semibold tracking-[-0.035em] leading-[1.02] text-text-primary mb-6">
                         Free forever.{' '}
-                        <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">Funded by you.</span>
+                        <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">Community driven.</span>
                     </h2>
                     <p className="text-lg text-text-secondary leading-relaxed">
-                        Flow has no ads, no telemetry and no paid tier, so there's no revenue except what the
-                        community chooses to give back. Time or money, both move it forward.
+                        OpenTube has no ads, no telemetry, and no paid subscriptions.
+                        Your stars, feedback, and contributions keep the project moving forward.
                     </p>
                     {(counts.supporters !== null || counts.contributors !== null) && (
                         <p className="kicker mt-6 flex flex-wrap gap-x-5 gap-y-1">

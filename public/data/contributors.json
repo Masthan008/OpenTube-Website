@@ -1,0 +1,28 @@
+{
+  "owner": {
+    "login": "Masthan008",
+    "name": "Masthan",
+    "bio": "Lead Maintainer of OpenTube — privacy-first YouTube & Music client",
+    "avatar_url": "https://github.com/Masthan008.png",
+    "html_url": "https://github.com/Masthan008",
+    "followers": 48,
+    "public_repos": 20
+  },
+  "repos": [
+    {
+      "id": "opentube",
+      "label": "OpenTube (Android)",
+      "repo": "Masthan008/OpenTube",
+      "url": "https://github.com/Masthan008/OpenTube"
+    }
+  ],
+  "contributors": [
+    {
+      "login": "Masthan008",
+      "avatar_url": "https://github.com/Masthan008.png",
+      "html_url": "https://github.com/Masthan008",
+      "contributions": 185,
+      "repos": ["opentube"]
+    }
+  ]
+}

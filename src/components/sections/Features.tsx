@@ -14,68 +14,74 @@ interface FeatureGroup {
 
 const groups: FeatureGroup[] = [
     {
+        id: 'share-together',
+        label: 'Share Together',
+        lead: 'Watch videos and listen to music together across cities in real-time.',
+        screen: { src: '/screenshots/VideoPlayer.webp', alt: 'OpenTube Share Together Room', caption: 'Decentralized Share Together', width: 575, height: 1280 },
+        items: [
+            { title: 'Global Relay Mesh', description: 'Rooms connect via public decentralized Nostr relays. No centralized servers, no accounts, and zero metadata tracking.' },
+            { title: 'End-to-End Encryption', description: 'Room frames and sync events are cryptographically sealed with PBKDF2 and AES-GCM using your private room key.' },
+            { title: 'Cross-Network Sync', description: 'Users in Hyderabad, Chennai, or anywhere in the world watch and listen in sub-second sync.' },
+            { title: 'In-Room Live Chat', description: 'Full chat timeline with auto-scrolling, unread markers, and adaptive soft-keyboard IME padding.' },
+            { title: 'Floating Reaction Bursts', description: 'Send hearts, fire, and celebration particles that float live across all participant screens.' },
+            { title: 'Host DJ Mode vs. Party Mode', description: 'Hosts can lock playback to authoritative DJ Mode or switch to Party Mode so anyone can queue and control tracks.' },
+            { title: 'Voice Status & Presence', description: 'Real-time participant presence cards showing who has joined, is speaking, or is listening.' },
+            { title: 'Instant Room Codes', description: 'Friendly alphanumeric room codes (OT-XXXX-YYYY) that anyone can enter to join in one tap.' },
+        ],
+    },
+    {
+        id: 'origin-island',
+        label: 'Origin Island',
+        lead: 'Dynamic pill player capsule inspired by Vivo OriginOS and Oppo Island.',
+        screen: { src: '/screenshots/MusicPlayer.webp', alt: 'OpenTube Origin Island', caption: 'Origin Island playback capsule', width: 575, height: 1280 },
+        items: [
+            { title: 'Dynamic Status Capsule', description: 'A sleek pill capsule at the top of your screen that smoothly expands to show track titles, artists, and playback state.' },
+            { title: 'One-Tap Quick Controls', description: 'Play, pause, skip, and see live progress without opening the full player sheet.' },
+            { title: 'OpenAnimation Physics', description: 'Choreographed spring reveals and fluid Material 3 layout bounds transitions.' },
+            { title: 'Non-Intrusive Multitasking', description: 'Browse videos, check comments, or adjust settings while keeping your media state visible at a glance.' },
+        ],
+    },
+    {
         id: 'watch',
         label: 'Watch',
-        lead: 'Playback without the parts you skip anyway.',
-        screen: { src: '/screenshots/VideoPlayer.webp', alt: 'The Flow video player', caption: 'Video player', width: 575, height: 1280 },
+        lead: 'Uninterrupted video playback without intrusive ads or filler.',
+        screen: { src: '/screenshots/VideoPlayer.webp', alt: 'The OpenTube video player', caption: 'Video player', width: 575, height: 1280 },
         items: [
-            { title: 'SponsorBlock & DeArrow', description: 'Skips sponsors, intros and outros, and swaps clickbait titles and thumbnails for community ones.' },
-            { title: 'Return YouTube Dislike', description: 'See the real rating, with community-sourced dislike counts.' },
-            { title: 'Background Play & PiP', description: 'Keep listening with the screen off, or float the video over other apps.' },
-            { title: 'Floating Mini Player', description: 'Shrink the video into a floating window and keep browsing Flow.' },
-            { title: 'Downloads', description: 'Save videos for offline viewing, including VP9 and AV1.' },
-            { title: 'Chapters & Speed', description: 'Jump between chapters, and play anywhere from 0.25× to 2×.' },
-            { title: 'Casting', description: 'Send what you\'re watching to a Chromecast or a DLNA TV.' },
-            { title: 'Subtitles', description: 'Change their size, color and background.' },
-            { title: 'Gesture Controls', description: 'Swipe for volume, brightness and seeking.' },
-            { title: 'Ambient Mode', description: 'A soft glow of the video\'s own colors around the player.' },
-            { title: 'Comment Threads', description: 'Read comments with full replies and nested threads.' },
-            { title: 'Shorts', description: 'A vertical Shorts feed with its own recommendations, kept apart from your main feed.' },
-            { title: 'Resume Playback', description: 'Pick up exactly where you left off.' },
+            { title: 'Zero Advertisements', description: 'Native InnerTube streaming client skips all video and banner ads automatically.' },
+            { title: 'SponsorBlock & DeArrow', description: 'Skips sponsors, intros, and outros, and swaps clickbait titles and thumbnails for community ones.' },
+            { title: 'Return YouTube Dislike', description: 'Displays genuine community ratings and dislike counts on every video.' },
+            { title: 'Background Play & PiP', description: 'Keep videos playing in Picture-in-Picture or listen with the screen completely off.' },
+            { title: 'Offline 4K Downloads', description: 'Save videos and audio for offline viewing up to 4K 60fps AV1 and VP9 with background downloading.' },
+            { title: 'Floating Mini Player', description: 'Seamlessly collapses into a compact floating bar or draggable window.' },
+            { title: 'Gesture Seeking', description: 'Smooth swipe controls for screen brightness, volume, and precision timeline seeking.' },
+            { title: 'Ambient Lighting', description: 'Dynamic soft glow matching video colors around the player frame.' },
         ],
     },
     {
         id: 'listen',
         label: 'Listen',
-        lead: 'A music app that happens to live inside a video app.',
-        screen: { src: '/screenshots/MusicPlayer.webp', alt: 'The Flow music player', caption: 'Music player', width: 575, height: 1280 },
+        lead: 'A dedicated YouTube Music engine inside the same unified app.',
+        screen: { src: '/screenshots/Lyrics.webp', alt: 'The OpenTube music player', caption: 'Music & Synced Lyrics', width: 575, height: 1280 },
         items: [
-            { title: 'Music Player', description: 'Album art, a queue you can reorder, shuffle and repeat.' },
-            { title: 'Synchronized Lyrics', description: 'Lyrics that scroll with the song as it plays.' },
-            { title: 'High-Quality Audio', description: 'High-bitrate streams straight from YouTube Music.' },
-            { title: 'Persistent Mini Player', description: 'Keep the music playing while you browse the rest of the app.' },
-            { title: 'Parametric Equalizer', description: 'Shape the sound band by band, with frequency, gain and Q.' },
-            { title: 'Song Recognition', description: 'Identify a song playing nearby and keep a searchable history.' },
-            { title: 'Local Media Library', description: 'Play the music and videos already on your phone.' },
-            { title: 'Sleep Timer', description: 'Stop playback after 5 to 120 minutes, or a time you set.' },
-            { title: 'Discord Rich Presence', description: 'Show what you\'re playing on your Discord profile.' },
+            { title: 'Synchronized Lyrics', description: 'Word-by-word, syllable-timed scrolling lyrics powered by LRCLIB, KuGou, and SimpMusic.' },
+            { title: 'Lossless & High Bitrate', description: 'Direct high-bitrate audio streams directly from YouTube Music backend.' },
+            { title: 'Parametric Equalizer', description: 'Fine-tune sound quality across frequency bands with customizable gain and Q factor.' },
+            { title: 'Shazam Song Recognition', description: 'Identify songs playing in your environment and jump directly to playback.' },
+            { title: 'Local Media Library', description: 'Play, sort, and tag your personal offline music files alongside YouTube tracks.' },
+            { title: 'Sleep Timer & Discord RPC', description: 'Automatically stop playback after bedtime and broadcast current songs to Discord.' },
         ],
     },
     {
-        id: 'yours',
-        label: 'Yours',
-        lead: 'No account, no tracking, and it looks the way you want.',
-        screen: { src: '/screenshots/Library.webp', alt: 'The Flow library', caption: 'Library', width: 575, height: 1280 },
+        id: 'privacy',
+        label: 'Privacy',
+        lead: 'No Google account needed, no telemetry, and 100% on-device.',
+        screen: { src: '/screenshots/Library.webp', alt: 'The OpenTube library', caption: 'Library & Customization', width: 575, height: 1280 },
         items: [
-            { title: 'No Account, No Tracking', description: 'No Google sign-in, no ads, no analytics. Your data stays on your phone.' },
-            { title: 'Import & Export', description: 'Bring subscriptions and history from NewPipe, and export everything anytime.' },
-            { title: '27 Themes', description: 'Catppuccin, Dracula, Tokyo Night and more, plus Material You colors from your wallpaper.' },
-            { title: 'Custom Themes', description: 'Build your own palette when none of the 27 fits.' },
-            { title: 'Flow Recap', description: 'Your time per day and month, top channels and artists, told as a story.' },
-            { title: 'Verify Every Build', description: 'Check the APK\'s signing fingerprint with AppVerifier before you install.' },
-        ],
-    },
-    {
-        id: 'everywhere',
-        label: 'Everywhere',
-        lead: 'The same Flow on your TV, your home screen, your computer and your browser.',
-        screen: { src: '/screenshots/desktop/Home.webp', alt: 'The Flow desktop app', caption: 'Desktop beta', width: 1915, height: 1020, desktop: true },
-        items: [
-            { title: 'Android TV', description: 'A TV interface built for the remote, with the same private feed.' },
-            { title: 'Device Sync', description: 'Move your library, history and profile between your devices over local Wi-Fi, paired with a QR code.' },
-            { title: 'Home-Screen Widgets', description: 'Now Playing controls, and quick actions for search, downloads, history and recognition.' },
-            { title: 'Desktop Beta', description: 'Windows, macOS and Linux, written in Rust on Tauri 2. Syncs with Flow on your phone.' },
-            { title: 'Browser Extension', description: 'Watch in Flow and Download buttons on YouTube and YouTube Music, in Chromium browsers and Firefox.' },
+            { title: 'No Account Required', description: 'Subscribe to channels, save playlists, and track history without ever signing into a Google account.' },
+            { title: 'On-Device Discovery', description: 'Recommendations are computed directly on your phone hardware. Your watch profile never leaves your device.' },
+            { title: 'Seamless Migration', description: 'Import subscriptions, history, and playlists from YouTube Takeout, NewPipe, and LibreTube in one tap.' },
+            { title: 'Material You & Custom Themes', description: 'Dynamic system wallpaper palette theming plus Catppuccin, AMOLED, and custom color accents.' },
+            { title: 'App Verifier Certified', description: 'Signed release APKs can be verified against public release hashes for complete peace of mind.' },
         ],
     },
 ]
@@ -104,11 +110,11 @@ export function Features() {
                     <div className="mb-12 md:mb-16 max-w-3xl">
                         <p className="kicker mb-4">02 &middot; Features</p>
                         <h2 className="text-4xl md:text-5xl font-semibold tracking-[-0.035em] leading-[1.02] text-text-primary mb-6">
-                            Everything on your terms.
+                            Engineered for freedom.
                         </h2>
                         <p className="text-lg text-text-secondary leading-relaxed">
-                            Watching, listening, discovering: every part of Flow is built around
-                            privacy, control, and playback that stays out of your way.
+                            Watching, listening, jamming together: every aspect of OpenTube is crafted with
+                            privacy, high performance, and fluid Material 3 design at its heart.
                         </p>
                     </div>
                 </FadeIn>
@@ -184,10 +190,10 @@ export function Features() {
                 ))}
 
                 <p className="mt-14 md:mt-16 pt-6 border-t border-border-subtle text-sm text-text-secondary">
-                    Recommendations have their own section{' '}
-                    <a href="#neuro-engine" className="font-semibold text-text-primary underline underline-offset-4 decoration-text-muted hover:decoration-text-primary">below</a>
-                    , and a full{' '}
-                    <Link to="/how-it-works" className="font-semibold text-text-primary underline underline-offset-4 decoration-text-muted hover:decoration-text-primary">How it works</Link>
+                    Curious about the on-device discovery algorithm? Read how it works{' '}
+                    <Link to="/how-it-works" className="font-semibold text-text-primary underline underline-offset-4 decoration-text-muted hover:decoration-text-primary">here</Link>
+                    {' '}or check the release notes on the{' '}
+                    <Link to="/changelog" className="font-semibold text-text-primary underline underline-offset-4 decoration-text-muted hover:decoration-text-primary">Changelog</Link>
                     {' '}page.
                 </p>
             </div>

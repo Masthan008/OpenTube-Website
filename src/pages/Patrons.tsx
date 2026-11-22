@@ -107,12 +107,11 @@ export function Patrons() {
                         <p className="kicker mb-5">Patrons</p>
                         <h1 className="text-5xl md:text-7xl font-semibold tracking-[-0.035em] leading-[0.98] mb-6">
                             The people behind{' '}
-                            <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">Flow.</span>
+                            <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">OpenTube.</span>
                         </h1>
                         <p className="text-lg text-text-secondary max-w-2xl leading-relaxed">
-                            Flow is free, open-source, and funded entirely by the people who use it.
-                            No ads, no telemetry, no paywall. A standing thank-you to everyone below
-                            for keeping it independent.
+                            OpenTube is free, open-source, and supported by its vibrant community.
+                            No ads, no tracking, and no paywalls.
                         </p>
                     </FadeIn>
 

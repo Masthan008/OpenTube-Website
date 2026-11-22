@@ -29,33 +29,32 @@ function useNavGroups(): NavGroup[] {
             id: 'explore',
             label: 'Explore',
             featured: {
-                kicker: 'FlowNeuro',
-                label: 'How it Works',
-                description: 'A recommendation engine that learns what you like on your phone, and nowhere else. See what it knows and how it builds your feed.',
-                href: '/how-it-works',
-                cta: 'See how it learns',
+                kicker: 'Decentralized Rooms',
+                label: 'Share Together',
+                description: 'Watch videos and jam to music together across cities with synchronized playback, live chat, and reactions over Nostr relays.',
+                href: '/#share-together',
+                cta: 'Explore Share Together',
             },
             items: [
-                { label: 'Features', description: 'Everything Flow can do, from SponsorBlock to song recognition.', href: '/#features' },
-                { label: 'Every Screen', description: 'Tour Flow on Android, Android TV and desktop.', href: '/#showcase' },
-                { label: 'FAQ', description: 'Straight answers on cost, privacy and installing.', href: '/#faq' },
+                { label: 'Features', description: 'Everything OpenTube can do: Origin Island, SponsorBlock, synced lyrics.', href: '/#features' },
+                { label: 'Origin Island', description: 'Dynamic playback status capsule inspired by OriginOS and Oppo Island.', href: '/#origin-island' },
+                { label: 'Every Screen', description: 'Tour OpenTube on Android phones, tablets, and TVs.', href: '/#showcase' },
+                { label: 'FAQ', description: 'Answers on APK verification, background playback, and room privacy.', href: '/#faq' },
             ],
         },
         {
             id: 'community',
             label: 'Community',
             items: [
-                { label: 'Support Flow', description: 'No ads and no paid tier. Donations keep Flow going.', href: '/#support', heart: true },
-                { label: 'Patrons', description: 'The people who keep Flow free.', href: '/patrons' },
                 {
                     label: 'GitHub',
-                    description: 'Star the source and follow development.',
-                    href: 'https://github.com/Flow-Tube/Flow',
+                    description: 'Star the repository and follow active OpenTube development.',
+                    href: 'https://github.com/Masthan008/OpenTube',
                     external: true,
                     meta: stats ? `${formatCompact(stats.stars)} stars` : undefined,
                 },
-                { label: 'Reddit', description: 'Chat with other Flow users on r/Flow_Official.', href: 'https://reddit.com/r/flow_official', external: true },
-                { label: 'About', description: 'Why Flow exists and who builds it.', href: '/about' },
+                { label: 'About OpenTube', description: 'Why OpenTube exists and who maintains it.', href: '/about' },
+                { label: 'Releases & Changelog', description: 'Explore notes and improvements in v3.1.0.', href: '/changelog' },
             ],
         },
     ]
@@ -110,7 +109,10 @@ export function Header() {
     const toggleTheme = () => {
         const next = theme === 'light' ? 'dark' : 'light'
         document.documentElement.classList.toggle('dark', next === 'dark')
-        try { localStorage.setItem('flow-theme', next) } catch { /* storage unavailable */ }
+        try { 
+            localStorage.setItem('opentube-theme', next)
+            localStorage.setItem('flow-theme', next)
+        } catch { /* storage unavailable */ }
         setTheme(next)
     }
 
@@ -185,9 +187,9 @@ export function Header() {
             <header className="absolute top-0 left-0 right-0 z-50">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between h-16 md:h-20">
-                        <Link to="/" className="flex items-center gap-2.5 group justify-self-start" aria-label="Flow home">
-                            <img src="/flow-icon.svg" className="w-9 h-9 md:w-10 md:h-10 object-contain transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6" alt="" />
-                            <span className="font-display text-2xl md:text-[1.75rem] font-semibold tracking-[-0.03em] text-text-primary">Flow</span>
+                        <Link to="/" className="flex items-center gap-2.5 group justify-self-start" aria-label="OpenTube home">
+                            <img src="/opentube-icon.svg" className="w-9 h-9 md:w-10 md:h-10 object-contain transition-transform duration-300 group-hover:scale-110" alt="OpenTube Logo" />
+                            <span className="font-display text-2xl md:text-[1.75rem] font-semibold tracking-[-0.03em] text-text-primary">OpenTube</span>
                         </Link>
 
                         <nav ref={navRef} aria-label="Main" className="hidden md:flex items-center gap-1">
@@ -232,7 +234,7 @@ export function Header() {
                                                         )}
                                                     >
                                                         {group.featured && (
-                                                            <li className="row-span-3">
+                                                             <li className="row-span-4">
                                                                 {renderItemLink(
                                                                     group.featured,
                                                                     <>
@@ -290,7 +292,7 @@ export function Header() {
                                 icon={<Download className="w-4 h-4" />}
                                 iconPosition="left"
                             >
-                                Download
+                                Get OpenTube
                             </Button>
                         </div>
 
@@ -379,7 +381,7 @@ export function Header() {
                                     icon={<Download className="w-4 h-4" />}
                                     iconPosition="left"
                                 >
-                                    Download
+                                    Download OpenTube
                                 </Button>
                             </div>
                         </motion.aside>

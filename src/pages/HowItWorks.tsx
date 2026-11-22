@@ -6,7 +6,7 @@ import { FadeIn } from '@/components/ui/TextReveal'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
 
-const CODE_BASE = 'https://github.com/Flow-Tube/Flow/blob/main/app/src/main/java/io/github/aedev/flow/'
+const CODE_BASE = 'https://github.com/Masthan008/OpenTube/blob/main/app/src/main/java/io/github/aedev/flow/'
 
 interface Tip {
     x: number
@@ -417,12 +417,12 @@ export function HowItWorks() {
                     <FadeIn>
                         <p className="kicker mb-5">How it works</p>
                         <h1 className="text-5xl md:text-7xl font-semibold tracking-[-0.035em] leading-[0.98] mb-6">
-                            FlowNeuro,{' '}
+                            OpenTube Neuro,{' '}
                             <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">in detail.</span>
                         </h1>
                         <p className="text-lg md:text-xl text-text-secondary leading-relaxed max-w-3xl">
-                            FlowNeuro is the recommendation engine inside Flow. It isn't an AI model: it keeps a list of topics
-                            and weights in one file on your phone and does plain math on them.
+                            The on-device recommendation engine inside OpenTube. It computes your preferences directly
+                            on your device and stores them safely in a single local database with mathematical transparency.
                         </p>
                     </FadeIn>
 

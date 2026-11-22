@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { ArrowUpRight, Search } from 'lucide-react'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
@@ -32,9 +31,9 @@ interface Release {
 }
 
 const REPOS: Record<Platform, string> = {
-    android: 'Flow-Tube/Flow',
-    desktop: 'Flow-Tube/Flow-Desktop',
-    extension: 'Flow-Tube/Flow-Extension',
+    android: 'Masthan008/OpenTube',
+    desktop: 'Masthan008/OpenTube',
+    extension: 'Masthan008/OpenTube',
 }
 
 const PLATFORM_LABEL: Record<Platform, string> = {
@@ -298,8 +297,7 @@ export function ChangelogPage() {
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                     <h1 className="text-5xl md:text-7xl font-semibold tracking-[-0.035em] leading-[0.98] mb-5">Changelog</h1>
                     <p className="text-lg text-text-secondary leading-relaxed max-w-2xl">
-                        Release notes for Flow on Android, desktop and the browser extension. Nightly builds aren't listed here; get Flow Nightly from the{' '}
-                        <Link to="/download#nightly" className={linkClass}>Download page</Link>.
+                        Release notes and updates for OpenTube. Learn about new features like Share Together, Origin Island, and performance optimizations.
                     </p>
 
                     <div role="tablist" aria-label="Platform" className="mt-10 flex flex-wrap gap-x-2 border-b border-border-subtle">

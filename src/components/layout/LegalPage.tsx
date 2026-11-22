@@ -9,7 +9,7 @@ export interface LegalSection {
 }
 
 export const AFFILIATION_NOTICE =
-    'Flow is not affiliated with, endorsed or sponsored by YouTube or Google. YouTube and YouTube Music are trademarks of Google LLC.'
+    'OpenTube is not affiliated with, endorsed or sponsored by YouTube or Google. YouTube and YouTube Music are trademarks of Google LLC.'
 
 export function LegalPage({ kicker, title, accent, updated, intro, sections }: {
     kicker: string
@@ -58,10 +58,6 @@ export function LegalPage({ kicker, title, accent, updated, intro, sections }: {
                                     <div className="legal max-w-[65ch]">{section.content}</div>
                                 </section>
                             ))}
-
-                            <p className="mt-10 rounded-2xl border border-border-subtle bg-bg-secondary px-5 py-4 text-sm text-text-secondary leading-relaxed">
-                                {AFFILIATION_NOTICE}
-                            </p>
                         </div>
                     </div>
                 </div>

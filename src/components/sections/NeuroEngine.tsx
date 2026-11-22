@@ -6,15 +6,15 @@ import { Button } from '@/components/ui/Button'
 const points = [
     {
         title: 'Learns from how you watch',
-        description: 'A like counts ten times as much as a click. Finishing a video teaches it more than sampling one, and skips push back.',
+        description: 'A complete view teaches it far more than a clickbait tap. Videos you finish boost related recommendations, while quick skips lower relevance.',
     },
     {
-        title: 'Builds a feed that doesn\'t loop',
-        description: 'Your subscriptions, videos related to what you finished, and searches from your interests. What you\'ve finished drops out, and your top three interests share the feed with smaller ones that rotate in.',
+        title: 'Builds a feed that does not loop',
+        description: 'Your subscriptions, related topics, and niche interests form a dynamic rotation. Completed videos cycle out so you never see the same stale feed twice.',
     },
     {
-        title: 'Shows you everything',
-        description: 'The Your taste screen shows your persona, top interests and channels, and the searches it ran for you. Boost or block anything, pause learning, or export it as a file.',
+        title: 'Complete on-device transparency',
+        description: 'The Your Taste screen exposes your profile maturity, top channels, and learned topics. You can boost, mute, or wipe everything with a single tap.',
     },
 ]
 
@@ -30,8 +30,8 @@ export function NeuroEngine() {
                             <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">It tells no one.</span>
                         </h2>
                         <p className="text-lg text-text-secondary leading-relaxed">
-                            FlowNeuro builds your feed from what you watch, skip and search. It keeps what it learns
-                            in one file on your phone, and you can see all of it, change it, or erase it.
+                            OpenTube builds your personal feed entirely on-device from your playback habits.
+                            Everything is computed locally on your phone hardware and never uploaded to any remote server.
                         </p>
                     </div>
                 </FadeIn>
@@ -48,7 +48,7 @@ export function NeuroEngine() {
                         ))}
                         <FadeIn delay={0.25}>
                             <Button to="/how-it-works" variant="primary" size="md" className="mt-6" icon={<ArrowRight className="w-4 h-4" />}>
-                                How FlowNeuro works
+                                How OpenTube recommends content
                             </Button>
                         </FadeIn>
                     </div>
@@ -58,7 +58,7 @@ export function NeuroEngine() {
                             <div className="rounded-[36px] bg-[#1a1716] p-[7px] border border-border-subtle shadow-[0_30px_60px_-30px_rgba(0,0,0,0.45)]">
                                 <img
                                     src="/screenshots/YourTaste.webp"
-                                    alt="The Your taste screen in Flow: The Explorer persona, profile maturity, and the taste shape chart comparing the whole profile with right now"
+                                    alt="The Your taste screen in OpenTube: Profile maturity, taste shape, and interest topics"
                                     width={575}
                                     height={1237}
                                     loading="lazy"

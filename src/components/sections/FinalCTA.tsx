@@ -11,15 +11,15 @@ export function FinalCTA() {
                     <div className="mb-10">
                         <FadeIn delay={0.1}>
                             <h2 className="text-5xl md:text-6xl font-semibold mb-4 tracking-[-0.035em] text-text-primary">
-                                This is your <span className="font-serif italic font-normal tracking-[-0.01em] text-text-muted">Flow.</span>
+                                This is your <span className="font-serif italic font-normal tracking-[-0.01em] text-text-muted">OpenTube.</span>
                             </h2>
                         </FadeIn>
 
                         <FadeIn delay={0.2}>
                             <p className="text-xl md:text-2xl text-text-secondary max-w-2xl mx-auto leading-relaxed">
-                                Not what an algorithm wants you to watch.
+                                Not what an intrusive algorithm forces you to watch.
                                 <br />
-                                <span className="text-text-primary font-medium">What you want to discover.</span>
+                                <span className="text-text-primary font-medium">What you choose to experience and share together.</span>
                             </p>
                         </FadeIn>
                     </div>
@@ -33,11 +33,11 @@ export function FinalCTA() {
                                 icon={<Download className="w-5 h-5" />}
                                 iconPosition="left"
                             >
-                                Download Flow
+                                Download OpenTube v3.1.0
                             </Button>
 
                             <Button
-                                href="https://github.com/Flow-Tube/Flow"
+                                href="https://github.com/Masthan008/OpenTube"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 variant="outline"

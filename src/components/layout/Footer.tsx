@@ -1,9 +1,7 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, Github, Heart, Languages } from 'lucide-react'
+import { ArrowRight, Github } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
-import { useStats } from '@/lib/useStats'
 import { AFFILIATION_NOTICE } from '@/components/layout/LegalPage'
-import { OPEN_COLLECTIVE_URL, OpenCollectiveIcon, PATREON_URL, PatreonIcon } from '@/components/ui/BrandIcons'
 
 interface FooterLink {
     label: string
@@ -13,56 +11,38 @@ interface FooterLink {
 
 const columns: { title: string; links: FooterLink[] }[] = [
     {
-        title: 'Get Flow',
+        title: 'Get OpenTube',
         links: [
-            { label: 'Download', href: '/download' },
-            { label: 'GitHub Releases', href: '/download#github-releases' },
-            { label: 'IzzyOnDroid', href: '/download#izzyondroid' },
-            { label: 'Browser Extension', href: '/download#browser-extension' },
-            { label: 'Nightly Builds', href: '/download#nightly' },
-        ],
-    },
-    {
-        title: 'Learn',
-        links: [
-            { label: 'Features', href: '/#features' },
-            { label: 'How it Works', href: '/how-it-works' },
-            { label: 'Every Screen', href: '/#showcase' },
+            { label: 'Download APK', href: '/download' },
+            { label: 'GitHub Releases', href: 'https://github.com/Masthan008/OpenTube/releases', external: true },
+            { label: 'Source Code', href: 'https://github.com/Masthan008/OpenTube', external: true },
             { label: 'Changelog', href: '/changelog' },
         ],
     },
     {
-        title: 'Get Help',
+        title: 'Highlights',
         links: [
-            { label: 'r/Flow_Official', href: 'https://reddit.com/r/flow_official', external: true },
-            { label: 'Report an Issue', href: 'https://github.com/Flow-Tube/Flow/issues', external: true },
-            { label: 'Verify Your APK', href: 'https://github.com/Flow-Tube/Flow#cert', external: true },
-            { label: 'Security', href: 'https://github.com/Flow-Tube/Flow/security/policy', external: true },
+            { label: 'Share Together', href: '/#share-together' },
+            { label: 'Origin Island', href: '/#origin-island' },
+            { label: 'All Features', href: '/#features' },
+            { label: 'How it Works', href: '/how-it-works' },
+            { label: 'Every Screen', href: '/#showcase' },
+        ],
+    },
+    {
+        title: 'Community & Trust',
+        links: [
+            { label: 'About OpenTube', href: '/about' },
+            { label: 'Report an Issue', href: 'https://github.com/Masthan008/OpenTube/issues', external: true },
+            { label: 'Security Policy', href: 'https://github.com/Masthan008/OpenTube', external: true },
+            { label: 'Privacy Policy', href: '/privacy' },
+            { label: 'DMCA Notice', href: '/dmca' },
         ],
     },
 ]
 
-const aboutLinks: FooterLink[] = [
-    { label: 'About Flow', href: '/about' },
-    { label: 'Patrons', href: '/patrons' },
-    { label: 'Privacy Policy', href: '/privacy' },
-    { label: 'DMCA', href: '/dmca' },
-]
-
-function RedditIcon({ className }: { className?: string }) {
-    return (
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
-            <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.508 1.183-.833 2.822-1.393 4.61-1.48l.84-3.922c.046-.216.257-.354.472-.313l3.05.642a1.24 1.24 0 0 1 1.049-.937zM16 11.23c-1.104 0-2 .896-2 2s.896 2 2 2 2-.896 2-2-.896-2-2-2zm-8 0c-1.104 0-2 .896-2 2s.896 2 2 2 2-.896 2-2-.896-2-2-2zm0 5.46c2.08 0 3.754-.925 3.968-1.077l-.608-.813c-.11.082-1.57.94-3.36.94-1.789 0-3.25-.858-3.36-.94l-.608.813c.214.152 1.888 1.077 3.968 1.077z" />
-        </svg>
-    )
-}
-
 const socials = [
-    { label: 'GitHub', href: 'https://github.com/Flow-Tube/Flow', icon: Github },
-    { label: 'Reddit', href: 'https://reddit.com/r/flow_official', icon: RedditIcon },
-    { label: 'Open Collective', href: OPEN_COLLECTIVE_URL, icon: OpenCollectiveIcon },
-    { label: 'Patreon', href: PATREON_URL, icon: PatreonIcon },
-    { label: 'Translate on Weblate', href: 'https://hosted.weblate.org/engage/flow/', icon: Languages },
+    { label: 'GitHub', href: 'https://github.com/Masthan008/OpenTube', icon: Github },
 ]
 
 const RING_CENTER = { x: 560, y: 420 }
@@ -91,129 +71,101 @@ function FooterRings() {
             ))}
             <g transform={`translate(${RING_CENTER.x - 12 * 4} ${RING_CENTER.y - 12.38 * 4}) scale(4)`}>
                 <path d="M21.58 7.16C21.33 6.22 20.59 5.48 19.65 5.23C17.96 4.77 12 4.77 12 4.77C12 4.77 6.04 4.77 4.35 5.23C3.41 5.48 2.67 6.22 2.42 7.16C1.96 8.85 1.96 12.38 1.96 12.38C1.96 12.38 1.96 15.91 2.42 17.6C2.67 18.54 3.41 19.28 4.35 19.53C6.04 19.99 12 19.99 12 19.99C12 19.99 17.96 19.99 19.65 19.53C20.59 19.28 21.33 18.54 21.58 17.6C22.04 15.91 22.04 12.38 22.04 12.38C22.04 12.38 22.04 8.85 21.58 7.16Z" fill="#FF0000" />
-                <path d="M10 7L18 7L17.2 9.5H12.8L12.2 11.5H16L15.2 14H11.5L10.5 17H7.5L10 7Z" fill="#FFFFFF" />
+                <path d="M10.2 8.6L15.6 11.5C16.2 11.8 16.2 12.2 15.6 12.5L10.2 15.4C9.6 15.7 9.0 15.3 9.0 14.7L9.0 9.3C9.0 8.7 9.6 8.3 10.2 8.6Z" fill="#FFFFFF" />
             </g>
         </svg>
     )
 }
 
 function FooterLinkItem({ link }: { link: FooterLink }) {
-    const className = 'text-[15px] text-text-secondary hover:text-text-primary transition-colors'
+    const className = 'text-sm text-text-secondary hover:text-text-primary transition-colors'
     if (link.external) {
-        return <a href={link.href} target="_blank" rel="noopener noreferrer" className={className}>{link.label}</a>
+        return (
+            <a href={link.href} target="_blank" rel="noopener noreferrer" className={className}>
+                {link.label}
+            </a>
+        )
     }
-    const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-        if (link.href.startsWith('/#') && window.location.pathname === '/') {
-            e.preventDefault()
-            document.querySelector(link.href.replace('/#', '#'))?.scrollIntoView({ behavior: 'smooth' })
-        }
-    }
-    return <Link to={link.href} onClick={onClick} className={className}>{link.label}</Link>
+    return (
+        <Link to={link.href} className={className}>
+            {link.label}
+        </Link>
+    )
 }
 
 export function Footer() {
-    const stats = useStats()
-
     return (
-        <footer className="bg-bg-primary px-2 pb-2 md:px-3 md:pb-3">
-            <div className="tone-inverse relative overflow-hidden rounded-[24px] md:rounded-[32px]">
-                <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-16 pt-16 pb-12 md:pt-24 md:pb-16">
-                    <h2 className="text-6xl md:text-8xl font-semibold tracking-[-0.04em] leading-[0.95] text-text-primary mb-5">
-                        Flow
-                    </h2>
-                    <p className="max-w-md text-base md:text-lg font-medium leading-relaxed text-text-primary">
-                        A private, open-source YouTube and YouTube Music client. No ads, no account, no tracking.
-                        Your feed learns on your phone and nowhere else.
-                    </p>
+        <footer className="relative bg-bg-card border-t border-border-subtle overflow-hidden">
+            <FooterRings />
 
-                    <Button
-                        to="/download"
-                        variant="primary"
-                        size="md"
-                        className="mt-8"
-                        icon={<ArrowRight className="w-4 h-4" />}
-                    >
-                        Download
-                    </Button>
+            <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 pt-16 md:pt-20 pb-12 md:pb-16">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 md:gap-8 pb-12 border-b border-border-subtle">
+                    <div className="lg:col-span-5 space-y-5">
+                        <Link to="/" className="inline-flex items-center gap-2.5 group" aria-label="OpenTube home">
+                            <img src="/opentube-icon.svg" className="w-8 h-8 object-contain transition-transform duration-300 group-hover:scale-110" alt="OpenTube" />
+                            <span className="font-display text-2xl font-semibold tracking-[-0.03em] text-text-primary">OpenTube</span>
+                        </Link>
 
-                    <div className="mt-14 md:mt-20 grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-10 max-w-2xl">
-                        <div>
-                            <h3 className="font-sans text-[15px] font-semibold text-text-primary mb-4">Follow Flow</h3>
-                            <ul className="flex items-center gap-4">
-                                {socials.map(social => (
-                                    <li key={social.label}>
-                                        <a
-                                            href={social.href}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            aria-label={social.label}
-                                            className="block text-text-secondary hover:text-text-primary transition-colors"
-                                        >
-                                            <social.icon className="w-5 h-5" />
-                                        </a>
-                                    </li>
-                                ))}
-                            </ul>
+                        <p className="text-sm text-text-secondary max-w-sm leading-relaxed">
+                            The ultimate open-source YouTube &amp; Music client for Android. Built with Jetpack Compose, Material 3, and decentralized Nostr room sync.
+                        </p>
 
-                            <h3 className="font-sans text-[15px] font-semibold text-text-primary mt-10 mb-4">About</h3>
-                            <ul className="space-y-3">
-                                {aboutLinks.map(link => <li key={link.label}><FooterLinkItem link={link} /></li>)}
-                            </ul>
+                        <div className="pt-1">
+                            <Button
+                                to="/download"
+                                variant="primary"
+                                size="sm"
+                                icon={<ArrowRight className="w-4 h-4" />}
+                            >
+                                Download OpenTube v3.1.0
+                            </Button>
                         </div>
+                    </div>
 
-                        {columns.map(column => (
-                            <div key={column.title}>
-                                <h3 className="font-sans text-[15px] font-semibold text-text-primary mb-4">{column.title}</h3>
-                                <ul className="space-y-3">
-                                    {column.links.map(link => <li key={link.label}><FooterLinkItem link={link} /></li>)}
+                    <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
+                        {columns.map(col => (
+                            <div key={col.title} className="space-y-4">
+                                <p className="kicker text-text-primary">{col.title}</p>
+                                <ul className="space-y-2.5">
+                                    {col.links.map(link => (
+                                        <li key={link.label}>
+                                            <FooterLinkItem link={link} />
+                                        </li>
+                                    ))}
                                 </ul>
                             </div>
                         ))}
                     </div>
+                </div>
 
-                    <div className="mt-16 md:mt-20 flex flex-col sm:flex-row sm:items-baseline gap-2 sm:gap-8 max-w-2xl">
-                        <p className="text-base font-medium text-text-primary flex flex-wrap items-center gap-x-1.5">
-                            Made with <Heart className="w-4 h-4 text-accent-primary fill-accent-primary" aria-label="love" /> by
-                            <a
-                                href="https://github.com/A-EDev"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="text-accent-primary underline decoration-[1.5px] underline-offset-4 hover:text-accent-hover"
-                            >
-                                A-EDev
-                            </a>
-                            and
-                            <a
-                                href="https://github.com/Flow-Tube/Flow/graphs/contributors"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="underline decoration-[1.5px] underline-offset-4 decoration-text-muted hover:decoration-text-primary"
-                            >
-                                {stats?.contributors ? `${stats.contributors} contributors` : 'the community'}
-                            </a>
+                <div className="pt-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                    <div className="space-y-2 max-w-2xl">
+                        <p className="text-xs text-text-muted leading-relaxed">
+                            {AFFILIATION_NOTICE}
                         </p>
-                        <p className="kicker">
-                            <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer" className="hover:text-text-primary transition-colors">GPL-3.0</a>
-                            {' '}&middot; &copy; {new Date().getFullYear()} Flow
+                        <p className="text-xs text-text-muted">
+                            &copy; {new Date().getFullYear()} OpenTube Project &middot; Licensed under GPL-3.0
                         </p>
                     </div>
 
-                    <p className="mt-4 text-sm text-text-muted max-w-2xl">
-                        Parts of this website's design were inspired by{' '}
-                        <a
-                            href="https://zen-browser.app"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline decoration-text-muted underline-offset-4 hover:text-text-primary hover:decoration-text-primary transition-colors"
-                        >
-                            Zen Browser's website
-                        </a>
-                        .
-                    </p>
-                    <p className="mt-2 text-sm text-text-muted max-w-2xl">{AFFILIATION_NOTICE}</p>
+                    <div className="flex items-center gap-3">
+                        {socials.map(item => {
+                            const Icon = item.icon
+                            return (
+                                <a
+                                    key={item.label}
+                                    href={item.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={item.label}
+                                    className="w-9 h-9 grid place-items-center text-text-secondary hover:text-text-primary hover:bg-bg-elevated rounded-xl transition-colors"
+                                >
+                                    <Icon className="w-4 h-4" />
+                                </a>
+                            )
+                        })}
+                    </div>
                 </div>
-
-                <FooterRings />
             </div>
         </footer>
     )
