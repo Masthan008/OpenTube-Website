@@ -20,6 +20,14 @@ import {
     ArrowLeft,
     Sparkles,
     Trash2,
+    Moon,
+    Sliders,
+    Tv,
+    QrCode,
+    Check,
+    Copy,
+    X,
+    Clock,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import {
@@ -76,6 +84,70 @@ export function WebApp() {
     ])
     const [newChatText, setNewChatText] = useState('')
     const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([])
+
+    // Sleep Timer State
+    const [sleepTimerMode, setSleepTimerMode] = useState<'off' | '15' | '30' | '45' | '60' | 'end_of_track'>('off')
+    const [sleepTimerRemaining, setSleepTimerRemaining] = useState<number | null>(null)
+    const [showSleepTimerModal, setShowSleepTimerModal] = useState(false)
+
+    // Audio Enhancements State
+    const [skipSilence, setSkipSilence] = useState(false)
+    const [volumeNormalization, setVolumeNormalization] = useState(true)
+    const [showAudioSettingsModal, setShowAudioSettingsModal] = useState(false)
+
+    // Device Connect / QR Modal State
+    const [showConnectModal, setShowConnectModal] = useState(false)
+    const [copiedRoomLink, setCopiedRoomLink] = useState(false)
+
+    // Sleep Timer countdown & gentle volume fade-out
+    useEffect(() => {
+        if (!isPlaying || sleepTimerRemaining === null) return
+        const interval = setInterval(() => {
+            setSleepTimerRemaining((prev) => {
+                if (prev === null) return null
+                if (prev <= 1) {
+                    setIsPlaying(false)
+                    setSleepTimerMode('off')
+                    return null
+                }
+                // Gentle fade-out in final 15 seconds
+                if (prev <= 15) {
+                    setVolume((v) => Math.max(10, Math.floor(v * 0.85)))
+                }
+                return prev - 1
+            })
+        }, 1000)
+        return () => clearInterval(interval)
+    }, [isPlaying, sleepTimerRemaining])
+
+    // End of track timer trigger
+    useEffect(() => {
+        if (isPlaying && sleepTimerMode === 'end_of_track' && currentTime >= duration - 1 && duration > 0) {
+            setIsPlaying(false)
+            setSleepTimerMode('off')
+            setSleepTimerRemaining(null)
+        }
+    }, [isPlaying, sleepTimerMode, currentTime, duration])
+
+    const setSleepTimer = (mode: 'off' | '15' | '30' | '45' | '60' | 'end_of_track') => {
+        setSleepTimerMode(mode)
+        if (mode === 'off') {
+            setSleepTimerRemaining(null)
+        } else if (mode === 'end_of_track') {
+            setSleepTimerRemaining(Math.max(1, duration - currentTime))
+        } else {
+            const minutes = parseInt(mode, 10)
+            setSleepTimerRemaining(minutes * 60)
+        }
+        setShowSleepTimerModal(false)
+    }
+
+    const copyRoomLink = () => {
+        const url = `${window.location.origin}/app?room=${roomCode}`
+        navigator.clipboard?.writeText(url)
+        setCopiedRoomLink(true)
+        setTimeout(() => setCopiedRoomLink(false), 2000)
+    }
 
     // Simulated playback interval
     useEffect(() => {
@@ -224,6 +296,16 @@ export function WebApp() {
                         <Users className="w-3.5 h-3.5" />
                         <span>{isInRoom ? `Room: ${roomCode}` : 'Share Together'}</span>
                         {isInRoom && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
+                    </button>
+
+                    {/* Connect TV Button */}
+                    <button
+                        onClick={() => setShowConnectModal(true)}
+                        className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors"
+                        title="Connect to Android TV or Mobile"
+                    >
+                        <Tv className="w-3.5 h-3.5 text-zinc-400" />
+                        <span>Connect TV</span>
                     </button>
 
                     {/* Origin Island Mini Indicator */}
@@ -916,6 +998,46 @@ export function WebApp() {
                         <span className="hidden lg:inline">Lyrics</span>
                     </button>
 
+                    {/* Sleep Timer */}
+                    <button
+                        onClick={() => setShowSleepTimerModal(true)}
+                        className={`p-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors relative ${
+                            sleepTimerRemaining !== null || sleepTimerMode !== 'off'
+                                ? 'bg-indigo-500/20 text-indigo-400 border border-indigo-500/30'
+                                : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                        }`}
+                        title="Sleep Timer"
+                    >
+                        <Moon className="w-4 h-4" />
+                        {sleepTimerRemaining !== null && (
+                            <span className="hidden xl:inline text-[10px] font-mono font-bold bg-indigo-500/30 px-1 rounded">
+                                {formatSeconds(sleepTimerRemaining)}
+                            </span>
+                        )}
+                    </button>
+
+                    {/* Audio Enhancements */}
+                    <button
+                        onClick={() => setShowAudioSettingsModal(true)}
+                        className={`p-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                            skipSilence || volumeNormalization
+                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                                : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                        }`}
+                        title="Audio Settings (Silence Skip & Normalization)"
+                    >
+                        <Sliders className="w-4 h-4" />
+                    </button>
+
+                    {/* Connect TV / Room QR */}
+                    <button
+                        onClick={() => setShowConnectModal(true)}
+                        className="p-2 rounded-xl text-xs font-semibold text-zinc-400 hover:bg-white/10 hover:text-white transition-colors"
+                        title="Connect TV / Share QR"
+                    >
+                        <Tv className="w-4 h-4" />
+                    </button>
+
                     {/* Theater Video View Toggle */}
                     <button
                         onClick={() => setShowTheater(!showTheater)}
@@ -955,6 +1077,250 @@ export function WebApp() {
                     </div>
                 </div>
             </footer>
+
+            {/* Sleep Timer Modal */}
+            <AnimatePresence>
+                {showSleepTimerModal && (
+                    <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4">
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                            className="bg-[#121218] border border-white/10 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl"
+                        >
+                            <div className="flex items-center justify-between p-4 border-b border-white/10">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="p-2 rounded-xl bg-indigo-500/15 text-indigo-400">
+                                        <Moon className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-semibold text-white text-base">Sleep Timer</h3>
+                                        <p className="text-xs text-zinc-400">Peaceful sleep with volume fade-out</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => setShowSleepTimerModal(false)}
+                                    className="p-1.5 rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            {/* Active Countdown Banner */}
+                            {sleepTimerRemaining !== null && (
+                                <div className="p-3 bg-indigo-500/10 border-b border-indigo-500/20 flex items-center justify-between">
+                                    <div className="flex items-center gap-2 text-indigo-300 text-xs">
+                                        <Clock className="w-4 h-4 animate-spin text-indigo-400" />
+                                        <span>Stops in: <strong>{formatSeconds(sleepTimerRemaining)}</strong></span>
+                                    </div>
+                                    <button
+                                        onClick={() => setSleepTimerRemaining((r) => (r ? r + 900 : 900))}
+                                        className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold px-2 py-0.5 rounded bg-indigo-500/20"
+                                    >
+                                        +15 min
+                                    </button>
+                                </div>
+                            )}
+
+                            {/* Timer Options */}
+                            <div className="p-3 space-y-1.5">
+                                {[
+                                    { label: '15 Minutes', mode: '15' as const },
+                                    { label: '30 Minutes', mode: '30' as const },
+                                    { label: '45 Minutes', mode: '45' as const },
+                                    { label: '60 Minutes', mode: '60' as const },
+                                    { label: 'End of Current Track', mode: 'end_of_track' as const },
+                                ].map((opt) => (
+                                    <button
+                                        key={opt.mode}
+                                        onClick={() => setSleepTimer(opt.mode)}
+                                        className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                                            sleepTimerMode === opt.mode
+                                                ? 'bg-indigo-500 text-white shadow-md shadow-indigo-500/30'
+                                                : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+                                        }`}
+                                    >
+                                        <span>{opt.label}</span>
+                                        {sleepTimerMode === opt.mode && <Check className="w-4 h-4 text-white" />}
+                                    </button>
+                                ))}
+
+                                {sleepTimerMode !== 'off' && (
+                                    <button
+                                        onClick={() => setSleepTimer('off')}
+                                        className="w-full text-center py-2 text-xs text-red-400 hover:text-red-300 font-medium transition-colors"
+                                    >
+                                        Turn Off Sleep Timer
+                                    </button>
+                                )}
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* Audio Enhancements Modal */}
+            <AnimatePresence>
+                {showAudioSettingsModal && (
+                    <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4">
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                            className="bg-[#121218] border border-white/10 rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl"
+                        >
+                            <div className="flex items-center justify-between p-4 border-b border-white/10">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="p-2 rounded-xl bg-emerald-500/15 text-emerald-400">
+                                        <Sliders className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-semibold text-white text-base">Audio & Acoustics</h3>
+                                        <p className="text-xs text-zinc-400">OpenTube DSP Sound Enhancement</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => setShowAudioSettingsModal(false)}
+                                    className="p-1.5 rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            <div className="p-4 space-y-4 text-sm">
+                                {/* Silence Trimming Toggle */}
+                                <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <p className="font-semibold text-white">Smart Silence Trimming</p>
+                                        <p className="text-xs text-zinc-400 mt-0.5">
+                                            Detects and skips quiet intros, outros, and podcast pauses.
+                                        </p>
+                                    </div>
+                                    <button
+                                        onClick={() => setSkipSilence(!skipSilence)}
+                                        className={`w-11 h-6 rounded-full transition-colors relative flex items-center px-0.5 ${
+                                            skipSilence ? 'bg-emerald-500' : 'bg-zinc-700'
+                                        }`}
+                                    >
+                                        <div
+                                            className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                                                skipSilence ? 'translate-x-5' : 'translate-x-0'
+                                            }`}
+                                        />
+                                    </button>
+                                </div>
+
+                                <div className="h-px bg-white/5" />
+
+                                {/* Volume Normalization Toggle */}
+                                <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <p className="font-semibold text-white">EBU R128 Normalization</p>
+                                        <p className="text-xs text-zinc-400 mt-0.5">
+                                            Matches loudness to -14 LUFS so tracks and videos play at uniform volume.
+                                        </p>
+                                    </div>
+                                    <button
+                                        onClick={() => setVolumeNormalization(!volumeNormalization)}
+                                        className={`w-11 h-6 rounded-full transition-colors relative flex items-center px-0.5 ${
+                                            volumeNormalization ? 'bg-emerald-500' : 'bg-zinc-700'
+                                        }`}
+                                    >
+                                        <div
+                                            className={`w-5 h-5 rounded-full bg-white transition-transform ${
+                                                volumeNormalization ? 'translate-x-5' : 'translate-x-0'
+                                            }`}
+                                        />
+                                    </button>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* Connect Device / TV & Share QR Modal */}
+            <AnimatePresence>
+                {showConnectModal && (
+                    <div className="fixed inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-4">
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 10 }}
+                            className="bg-[#121218] border border-white/10 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl"
+                        >
+                            <div className="flex items-center justify-between p-4 border-b border-white/10">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="p-2 rounded-xl bg-red-500/15 text-red-400">
+                                        <Tv className="w-5 h-5" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-semibold text-white text-base">Connect TV or Mobile</h3>
+                                        <p className="text-xs text-zinc-400">Synchronize queue, player & live rooms</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => setShowConnectModal(false)}
+                                    className="p-1.5 rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            <div className="p-5 flex flex-col items-center text-center">
+                                {/* Interactive QR Visualizer */}
+                                <div className="p-3 bg-white rounded-2xl shadow-xl flex items-center justify-center relative mb-4">
+                                    <div className="w-36 h-36 bg-zinc-950 rounded-xl p-2 flex flex-col justify-between">
+                                        <div className="flex justify-between">
+                                            <div className="w-8 h-8 bg-red-500 rounded border-2 border-white flex items-center justify-center">
+                                                <div className="w-3 h-3 bg-white rounded-sm" />
+                                            </div>
+                                            <div className="w-8 h-8 bg-red-500 rounded border-2 border-white flex items-center justify-center">
+                                                <div className="w-3 h-3 bg-white rounded-sm" />
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center justify-center">
+                                            <QrCode className="w-10 h-10 text-white opacity-85" />
+                                        </div>
+                                        <div className="flex justify-between items-end">
+                                            <div className="w-8 h-8 bg-red-500 rounded border-2 border-white flex items-center justify-center">
+                                                <div className="w-3 h-3 bg-white rounded-sm" />
+                                            </div>
+                                            <div className="text-[9px] font-mono font-bold text-red-400">OPENTUBE</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <p className="text-xs text-zinc-400 max-w-xs mb-3">
+                                    Scan with OpenTube on your phone or Android TV, or share your room code to listen together in sync.
+                                </p>
+
+                                {/* Room Code & Copy */}
+                                <div className="w-full bg-zinc-900 border border-white/10 rounded-xl p-2.5 flex items-center justify-between mb-4">
+                                    <div className="text-left pl-1">
+                                        <p className="text-[10px] text-zinc-500 uppercase tracking-wider font-semibold">Live Room Code</p>
+                                        <p className="font-mono font-bold text-white text-sm tracking-widest">{roomCode}</p>
+                                    </div>
+                                    <button
+                                        onClick={copyRoomLink}
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white text-xs font-semibold transition-colors"
+                                    >
+                                        {copiedRoomLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                                        <span>{copiedRoomLink ? 'Copied' : 'Copy Link'}</span>
+                                    </button>
+                                </div>
+
+                                <div className="w-full text-left space-y-1.5 text-xs text-zinc-400 bg-white/5 p-3 rounded-xl border border-white/5">
+                                    <p className="text-white font-medium">How to pair:</p>
+                                    <p>1. Open OpenTube on Android TV or Mobile.</p>
+                                    <p>2. Go to <strong>Share Together</strong> or <strong>Play on</strong>.</p>
+                                    <p>3. Join room <strong>{roomCode}</strong> to sync tracks, queue and reactions.</p>
+                                </div>
+                            </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
         </div>
     )
 }
