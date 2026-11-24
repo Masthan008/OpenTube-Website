@@ -1,5 +1,5 @@
 import { motion, useReducedMotion } from 'framer-motion'
-import { Download, Github } from 'lucide-react'
+import { Download, Github, Play } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useStatsState, formatCompact } from '@/lib/useStats'
 import { useLatestVersion } from '@/lib/useLatestVersion'
@@ -71,6 +71,9 @@ export function Hero() {
                 >
                     <Button to="/download" variant="primary" size="md" icon={<Download className="w-4 h-4" />}>
                         Download OpenTube v{latestVersion}
+                    </Button>
+                    <Button to="/app" variant="secondary" size="md" icon={<Play className="w-4 h-4 text-red-500 fill-red-500" />}>
+                        Launch Web App
                     </Button>
                     <Button
                         href="https://github.com/Masthan008/OpenTube"

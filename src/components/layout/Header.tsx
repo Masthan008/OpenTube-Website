@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, Download, Sun, Moon, ChevronDown, ArrowRight, ArrowUpRight, Heart } from 'lucide-react'
+import { Menu, X, Download, Sun, Moon, ChevronDown, ArrowRight, ArrowUpRight, Heart, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { useStats, formatCompact } from '@/lib/useStats'
@@ -285,6 +285,16 @@ export function Header() {
                         <div className="hidden md:flex items-center justify-self-end gap-2">
                             {themeButton}
                             <Button
+                                to="/app"
+                                variant="secondary"
+                                size="sm"
+                                className="px-4 py-2.5 text-xs font-semibold"
+                                icon={<Play className="w-3.5 h-3.5 text-red-500 fill-red-500" />}
+                                iconPosition="left"
+                            >
+                                Web App
+                            </Button>
+                            <Button
                                 to="/download"
                                 variant="primary"
                                 size="sm"
@@ -372,7 +382,17 @@ export function Header() {
                                 </div>
                             </div>
 
-                            <div className="p-5 border-t border-border-subtle">
+                            <div className="p-5 border-t border-border-subtle space-y-2">
+                                <Button
+                                    to="/app"
+                                    variant="secondary"
+                                    size="md"
+                                    className="w-full"
+                                    icon={<Play className="w-4 h-4 text-red-500 fill-red-500" />}
+                                    iconPosition="left"
+                                >
+                                    Open Web App
+                                </Button>
                                 <Button
                                     to="/download"
                                     variant="primary"

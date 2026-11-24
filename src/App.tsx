@@ -9,6 +9,7 @@ import { About } from '@/pages/About'
 import { Patrons } from '@/pages/Patrons'
 import { HowItWorks } from '@/pages/HowItWorks'
 import { Download } from '@/pages/Download'
+import { WebApp } from '@/pages/WebApp'
 import { ScrollToTop } from '@/components/ScrollToTop'
 
 function App() {
@@ -17,6 +18,9 @@ function App() {
             <ScrollToTop />
             <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/app" element={<WebApp />} />
+                <Route path="/web" element={<WebApp />} />
+                <Route path="/player" element={<WebApp />} />
                 <Route path="/changelog" element={<ChangelogPage />} />
                 <Route path="/privacy" element={<PrivacyPolicy />} />
                 <Route path="/dmca" element={<DMCA />} />

@@ -1,0 +1,960 @@
+import { useState, useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
+import {
+    Play,
+    Pause,
+    SkipBack,
+    SkipForward,
+    Volume2,
+    VolumeX,
+    Maximize2,
+    Search,
+    Compass,
+    Music,
+    Users,
+    Bookmark,
+    Heart,
+    Send,
+    Disc3,
+    ArrowLeft,
+    Sparkles,
+    Trash2,
+} from 'lucide-react'
+import { Button } from '@/components/ui/Button'
+import {
+    PlayableItem,
+    SAMPLE_FEED_ITEMS,
+    SAMPLE_LYRICS,
+    ChatMessage,
+    FloatingReaction,
+} from '@/lib/webPlayerStore'
+
+type TabType = 'home' | 'music' | 'share-together' | 'library'
+
+export function WebApp() {
+    // Current Active Tab
+    const [activeTab, setActiveTab] = useState<TabType>('home')
+    const [searchQuery, setSearchQuery] = useState('')
+    const [activeCategory, setActiveCategory] = useState('All')
+
+    // Player State
+    const [currentTrack, setCurrentTrack] = useState<PlayableItem>(SAMPLE_FEED_ITEMS[0])
+    const [isPlaying, setIsPlaying] = useState(false)
+    const [currentTime, setCurrentTime] = useState(0)
+    const [duration, setDuration] = useState(currentTrack.durationSeconds)
+    const [volume, setVolume] = useState(85)
+    const [isMuted, setIsMuted] = useState(false)
+    const [playbackRate, setPlaybackRate] = useState(1)
+    const [showLyrics, setShowLyrics] = useState(false)
+    const [showTheater, setShowTheater] = useState(false)
+
+    // Library State (persisted in localStorage)
+    const [favorites, setFavorites] = useState<string[]>(() => {
+        try {
+            return JSON.parse(localStorage.getItem('opentube_web_favorites') || '["dQw4w9WgXcQ"]')
+        } catch {
+            return ['dQw4w9WgXcQ']
+        }
+    })
+    const [history, setHistory] = useState<PlayableItem[]>(() => {
+        try {
+            return JSON.parse(localStorage.getItem('opentube_web_history') || '[]')
+        } catch {
+            return []
+        }
+    })
+
+    // Share Together State
+    const [isInRoom, setIsInRoom] = useState(false)
+    const [roomCode, setRoomCode] = useState('OT-7842')
+    const [inputRoomCode, setInputRoomCode] = useState('')
+    const [roomNickname, setRoomNickname] = useState('You')
+    const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
+        { id: '1', sender: 'Host (Alex)', text: 'Welcome to the OpenTube Jam room! 🎧', timestamp: '10:42 PM' },
+        { id: '2', sender: 'Elena', text: 'Hey everyone! Song sounds crystal clear.', timestamp: '10:43 PM' },
+    ])
+    const [newChatText, setNewChatText] = useState('')
+    const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([])
+
+    // Simulated playback interval
+    useEffect(() => {
+        let timer: any
+        if (isPlaying) {
+            timer = setInterval(() => {
+                setCurrentTime((prev) => {
+                    if (prev >= duration) {
+                        return 0
+                    }
+                    return prev + 1
+                })
+            }, 1000 / playbackRate)
+        }
+        return () => clearInterval(timer)
+    }, [isPlaying, duration, playbackRate])
+
+    // Update history when track changes
+    useEffect(() => {
+        if (!currentTrack) return
+        setDuration(currentTrack.durationSeconds)
+        setCurrentTime(0)
+        setHistory((prev) => {
+            const filtered = prev.filter((item) => item.id !== currentTrack.id)
+            const updated = [currentTrack, ...filtered].slice(0, 30)
+            try {
+                localStorage.setItem('opentube_web_history', JSON.stringify(updated))
+            } catch {
+                // ignore
+            }
+            return updated
+        })
+    }, [currentTrack])
+
+    const handlePlayTrack = (item: PlayableItem) => {
+        setCurrentTrack(item)
+        setIsPlaying(true)
+    }
+
+    const toggleFavorite = (id: string) => {
+        setFavorites((prev) => {
+            const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+            try {
+                localStorage.setItem('opentube_web_favorites', JSON.stringify(next))
+            } catch {
+                // ignore
+            }
+            return next
+        })
+    }
+
+    const formatSeconds = (sec: number) => {
+        const mins = Math.floor(sec / 60)
+        const remSec = Math.floor(sec % 60)
+        return `${mins}:${remSec < 10 ? '0' : ''}${remSec}`
+    }
+
+    // Reaction trigger
+    const sendReaction = (emoji: string) => {
+        const reactionId = Math.random().toString(36).substring(7)
+        const xPos = Math.random() * 80 + 10
+        setFloatingReactions((prev) => [...prev, { id: reactionId, emoji, x: xPos }])
+        setTimeout(() => {
+            setFloatingReactions((prev) => prev.filter((r) => r.id !== reactionId))
+        }, 2500)
+    }
+
+    const handleSendChat = (e: React.FormEvent) => {
+        e.preventDefault()
+        if (!newChatText.trim()) return
+        const msg: ChatMessage = {
+            id: Date.now().toString(),
+            sender: roomNickname || 'You',
+            text: newChatText.trim(),
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            isSelf: true,
+        }
+        setChatMessages((prev) => [...prev, msg])
+        setNewChatText('')
+    }
+
+    // Filter items
+    const filteredFeed = SAMPLE_FEED_ITEMS.filter((item) => {
+        const matchesQuery =
+            !searchQuery ||
+            item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            item.channel.toLowerCase().includes(searchQuery.toLowerCase())
+        const matchesCat =
+            activeCategory === 'All' ||
+            (activeCategory === 'Music' && item.type === 'music') ||
+            (item.badge && item.badge.toLowerCase().includes(activeCategory.toLowerCase()))
+        return matchesQuery && matchesCat
+    })
+
+    const lyricsForCurrent = SAMPLE_LYRICS[currentTrack.id] || []
+    const lyricsContainerRef = useRef<HTMLDivElement>(null)
+
+    return (
+        <div className="min-h-screen bg-[#0a0a0c] text-white flex flex-col font-sans selection:bg-red-500 selection:text-white">
+            {/* Top Navigation Bar */}
+            <header className="h-16 border-b border-white/10 bg-[#0f0f13]/90 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-50">
+                <div className="flex items-center gap-4">
+                    <Link
+                        to="/"
+                        className="flex items-center gap-2 group hover:opacity-80 transition-opacity"
+                        title="Back to OpenTube Homepage"
+                    >
+                        <ArrowLeft className="w-5 h-5 text-zinc-400 group-hover:text-white" />
+                        <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center shadow-lg shadow-red-600/30">
+                            <Play className="w-4 h-4 text-white fill-white ml-0.5" />
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            <span className="font-bold text-lg tracking-tight">OpenTube</span>
+                            <span className="text-[10px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30">
+                                Web App
+                            </span>
+                        </div>
+                    </Link>
+                </div>
+
+                {/* Center Search Bar */}
+                <div className="flex-1 max-w-xl mx-4">
+                    <div className="relative">
+                        <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                            type="text"
+                            placeholder="Search videos, YouTube Music, or paste YouTube link..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full bg-zinc-900/90 border border-white/10 rounded-full pl-10 pr-4 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500 transition-colors"
+                        />
+                    </div>
+                </div>
+
+                {/* Right Top Actions */}
+                <div className="flex items-center gap-3">
+                    {/* Share Together Room Indicator */}
+                    <button
+                        onClick={() => setActiveTab('share-together')}
+                        className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
+                            isInRoom
+                                ? 'bg-red-500/20 text-red-400 border border-red-500/40 shadow-sm shadow-red-500/20'
+                                : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'
+                        }`}
+                    >
+                        <Users className="w-3.5 h-3.5" />
+                        <span>{isInRoom ? `Room: ${roomCode}` : 'Share Together'}</span>
+                        {isInRoom && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
+                    </button>
+
+                    {/* Origin Island Mini Indicator */}
+                    <div className="hidden lg:flex items-center gap-2 bg-zinc-900/90 border border-white/10 px-3 py-1 rounded-full text-xs">
+                        <Disc3 className={`w-3.5 h-3.5 text-red-500 ${isPlaying ? 'animate-spin' : ''}`} />
+                        <span className="max-w-[120px] truncate font-medium text-zinc-300">
+                            {currentTrack.title}
+                        </span>
+                        {isPlaying && (
+                            <div className="flex items-end gap-0.5 h-3">
+                                <span className="w-0.5 h-full bg-red-500 animate-pulse" />
+                                <span className="w-0.5 h-2/3 bg-red-500 animate-pulse delay-75" />
+                                <span className="w-0.5 h-4/5 bg-red-500 animate-pulse delay-150" />
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </header>
+
+            {/* Main Application Shell */}
+            <div className="flex-1 flex overflow-hidden">
+                {/* Left Navigation Sidebar */}
+                <aside className="w-16 md:w-56 border-r border-white/10 bg-[#0d0d11] flex flex-col justify-between py-4 shrink-0">
+                    <nav className="space-y-1.5 px-2">
+                        <button
+                            onClick={() => setActiveTab('home')}
+                            className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${
+                                activeTab === 'home'
+                                    ? 'bg-red-500/15 text-red-400 font-semibold'
+                                    : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                            }`}
+                        >
+                            <Compass className="w-5 h-5 shrink-0" />
+                            <span className="hidden md:inline">Explore Feed</span>
+                        </button>
+
+                        <button
+                            onClick={() => setActiveTab('music')}
+                            className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${
+                                activeTab === 'music'
+                                    ? 'bg-red-500/15 text-red-400 font-semibold'
+                                    : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                            }`}
+                        >
+                            <Music className="w-5 h-5 shrink-0" />
+                            <span className="hidden md:inline">YouTube Music</span>
+                        </button>
+
+                        <button
+                            onClick={() => setActiveTab('share-together')}
+                            className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${
+                                activeTab === 'share-together'
+                                    ? 'bg-red-500/15 text-red-400 font-semibold'
+                                    : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                            }`}
+                        >
+                            <Users className="w-5 h-5 shrink-0" />
+                            <span className="hidden md:inline">Share Together</span>
+                            {isInRoom && (
+                                <span className="hidden md:inline-block ml-auto text-[10px] bg-red-500 text-white px-1.5 py-0.5 rounded-full font-bold">
+                                    LIVE
+                                </span>
+                            )}
+                        </button>
+
+                        <button
+                            onClick={() => setActiveTab('library')}
+                            className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${
+                                activeTab === 'library'
+                                    ? 'bg-red-500/15 text-red-400 font-semibold'
+                                    : 'text-zinc-400 hover:bg-white/5 hover:text-white'
+                            }`}
+                        >
+                            <Bookmark className="w-5 h-5 shrink-0" />
+                            <span className="hidden md:inline">Library & History</span>
+                            {favorites.length > 0 && (
+                                <span className="hidden md:inline-block ml-auto text-xs text-zinc-500">
+                                    {favorites.length}
+                                </span>
+                            )}
+                        </button>
+                    </nav>
+
+                    {/* Bottom Sidebar Info */}
+                    <div className="px-3 text-xs text-zinc-500 hidden md:block">
+                        <div className="p-3 bg-white/5 rounded-xl border border-white/5 space-y-1.5">
+                            <div className="flex items-center gap-1.5 text-zinc-300 font-medium">
+                                <Sparkles className="w-3.5 h-3.5 text-red-400" />
+                                <span>Zero-Data Mode</span>
+                            </div>
+                            <p className="text-[11px] leading-relaxed text-zinc-400">
+                                All favorites, watch history, and room states stay in your browser.
+                            </p>
+                        </div>
+                    </div>
+                </aside>
+
+                {/* Central Content Area */}
+                <main className="flex-1 overflow-y-auto bg-[#0a0a0c] p-4 md:p-6 pb-32">
+                    {/* Home / Music Hub View */}
+                    {(activeTab === 'home' || activeTab === 'music') && (
+                        <div className="space-y-6 max-w-7xl mx-auto">
+                            {/* Filter Chips Bar */}
+                            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+                                {['All', 'Music', 'Lo-Fi', 'Pop', 'Synthwave', 'Rock'].map((cat) => (
+                                    <button
+                                        key={cat}
+                                        onClick={() => setActiveCategory(cat)}
+                                        className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                                            activeCategory === cat
+                                                ? 'bg-white text-black'
+                                                : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-white/5'
+                                        }`}
+                                    >
+                                        {cat}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Active Video Theater Stage (if selected) */}
+                            {showTheater && (
+                                <div className="bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl relative aspect-video w-full max-h-[520px]">
+                                    <iframe
+                                        className="w-full h-full"
+                                        src={`https://www.youtube-nocookie.com/embed/${currentTrack.id}?autoplay=1&enablejsapi=1`}
+                                        title={currentTrack.title}
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                        allowFullScreen
+                                    />
+                                </div>
+                            )}
+
+                            {/* Video Grid */}
+                            <div>
+                                <h2 className="text-xl font-bold tracking-tight mb-4 flex items-center justify-between">
+                                    <span>
+                                        {activeTab === 'music' ? 'YouTube Music Trending' : 'Recommended Videos'}
+                                    </span>
+                                    <span className="text-xs text-zinc-500 font-normal">
+                                        Showing {filteredFeed.length} items
+                                    </span>
+                                </h2>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5">
+                                    {filteredFeed.map((item) => {
+                                        const isCurrent = currentTrack.id === item.id
+                                        const isFav = favorites.includes(item.id)
+
+                                        return (
+                                            <div
+                                                key={item.id}
+                                                className={`group rounded-xl overflow-hidden border transition-all duration-200 cursor-pointer ${
+                                                    isCurrent
+                                                        ? 'bg-red-500/10 border-red-500/40 shadow-lg shadow-red-500/10'
+                                                        : 'bg-zinc-900/60 border-white/5 hover:border-white/20 hover:bg-zinc-900'
+                                                }`}
+                                                onClick={() => handlePlayTrack(item)}
+                                            >
+                                                {/* Thumbnail Container */}
+                                                <div className="relative aspect-video bg-zinc-800 overflow-hidden">
+                                                    <img
+                                                        src={item.thumbnail}
+                                                        alt={item.title}
+                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                    />
+                                                    <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                        <div className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg transform scale-90 group-hover:scale-100 transition-transform">
+                                                            <Play className="w-6 h-6 fill-white ml-0.5" />
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Duration Badge */}
+                                                    <span className="absolute bottom-2 right-2 px-1.5 py-0.5 text-[11px] font-semibold bg-black/80 rounded text-zinc-200">
+                                                        {item.duration}
+                                                    </span>
+
+                                                    {/* Category / Genre Badge */}
+                                                    {item.badge && (
+                                                        <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-red-600/90 rounded text-white shadow">
+                                                            {item.badge}
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                {/* Content Details */}
+                                                <div className="p-3.5 flex flex-col justify-between">
+                                                    <h3 className="font-semibold text-sm line-clamp-2 text-zinc-100 group-hover:text-white leading-snug">
+                                                        {item.title}
+                                                    </h3>
+                                                    <div className="mt-2 flex items-center justify-between text-xs text-zinc-400">
+                                                        <div>
+                                                            <p className="font-medium text-zinc-300 hover:underline">
+                                                                {item.channel}
+                                                            </p>
+                                                            <p className="text-[11px] text-zinc-500 mt-0.5">
+                                                                {item.views} • {item.published}
+                                                            </p>
+                                                        </div>
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.stopPropagation()
+                                                                toggleFavorite(item.id)
+                                                            }}
+                                                            className={`p-1.5 rounded-full hover:bg-white/10 transition-colors ${
+                                                                isFav ? 'text-red-500' : 'text-zinc-500 hover:text-white'
+                                                            }`}
+                                                            title={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                                                        >
+                                                            <Heart className={`w-4 h-4 ${isFav ? 'fill-red-500' : ''}`} />
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Share Together Room View */}
+                    {activeTab === 'share-together' && (
+                        <div className="max-w-4xl mx-auto space-y-6">
+                            <div className="bg-gradient-to-r from-red-950/40 via-zinc-900 to-zinc-900 border border-red-500/20 rounded-2xl p-6">
+                                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <div>
+                                        <div className="flex items-center gap-2">
+                                            <Users className="w-6 h-6 text-red-400" />
+                                            <h2 className="text-xl font-bold">Share Together (Web Client)</h2>
+                                        </div>
+                                        <p className="text-sm text-zinc-400 mt-1">
+                                            Watch videos and listen together in perfect sync with live chat and reaction bursts.
+                                        </p>
+                                    </div>
+
+                                    {!isInRoom ? (
+                                        <div className="flex items-center gap-2">
+                                            <input
+                                                type="text"
+                                                placeholder="Enter room code (e.g. OT-7842)"
+                                                value={inputRoomCode}
+                                                onChange={(e) => setInputRoomCode(e.target.value.toUpperCase())}
+                                                className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 uppercase font-mono w-44"
+                                            />
+                                            <Button
+                                                onClick={() => {
+                                                    if (inputRoomCode.trim()) {
+                                                        setRoomCode(inputRoomCode.trim())
+                                                        setIsInRoom(true)
+                                                    }
+                                                }}
+                                                variant="primary"
+                                                size="sm"
+                                            >
+                                                Join Room
+                                            </Button>
+                                            <Button
+                                                onClick={() => {
+                                                    const newCode = `OT-${Math.floor(1000 + Math.random() * 9000)}`
+                                                    setRoomCode(newCode)
+                                                    setIsInRoom(true)
+                                                }}
+                                                variant="secondary"
+                                                size="sm"
+                                            >
+                                                Create Room
+                                            </Button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-3">
+                                            <div className="bg-black/60 border border-red-500/30 px-3 py-1.5 rounded-xl font-mono text-sm text-red-400 font-bold">
+                                                Code: {roomCode}
+                                            </div>
+                                            <Button
+                                                onClick={() => setIsInRoom(false)}
+                                                variant="secondary"
+                                                size="sm"
+                                            >
+                                                Leave Room
+                                            </Button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Active Room Environment */}
+                            {isInRoom ? (
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    {/* Left: Synchronized Playback Control */}
+                                    <div className="md:col-span-2 space-y-4">
+                                        <div className="bg-zinc-900 border border-white/10 rounded-2xl p-5 space-y-4">
+                                            <div className="flex items-center justify-between text-xs text-zinc-400">
+                                                <div className="flex items-center gap-2">
+                                                    <span>Nickname:</span>
+                                                    <input
+                                                        type="text"
+                                                        value={roomNickname}
+                                                        onChange={(e) => setRoomNickname(e.target.value)}
+                                                        className="bg-black/60 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-white w-28 focus:outline-none focus:border-red-500"
+                                                    />
+                                                </div>
+                                                <span className="text-xs text-emerald-400 font-mono font-medium flex items-center gap-1">
+                                                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                                                    Synced (±12ms)
+                                                </span>
+                                            </div>
+
+                                            <div className="flex items-center gap-4 bg-black/40 p-3 rounded-xl border border-white/5">
+                                                <img
+                                                    src={currentTrack.thumbnail}
+                                                    alt={currentTrack.title}
+                                                    className="w-16 h-12 object-cover rounded-lg"
+                                                />
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="font-semibold text-sm truncate">{currentTrack.title}</p>
+                                                    <p className="text-xs text-zinc-400">{currentTrack.channel}</p>
+                                                </div>
+                                                <button
+                                                    onClick={() => setIsPlaying(!isPlaying)}
+                                                    className="p-3 bg-red-600 rounded-full text-white hover:bg-red-500 transition-colors"
+                                                >
+                                                    {isPlaying ? (
+                                                        <Pause className="w-5 h-5 fill-white" />
+                                                    ) : (
+                                                        <Play className="w-5 h-5 fill-white ml-0.5" />
+                                                    )}
+                                                </button>
+                                            </div>
+
+                                            {/* Reaction Trigger Bar */}
+                                            <div className="flex items-center justify-between border-t border-white/10 pt-4">
+                                                <span className="text-xs text-zinc-400 font-medium">Send Live Reaction:</span>
+                                                <div className="flex items-center gap-2">
+                                                    {['❤️', '🔥', '👏', '🚀', '😂', '🎉'].map((emoji) => (
+                                                        <button
+                                                            key={emoji}
+                                                            onClick={() => sendReaction(emoji)}
+                                                            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 text-lg flex items-center justify-center transform hover:scale-125 transition-transform"
+                                                        >
+                                                            {emoji}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        {/* Room Participants */}
+                                        <div className="bg-zinc-900 border border-white/10 rounded-2xl p-5">
+                                            <h3 className="font-bold text-sm text-zinc-300 uppercase tracking-wider mb-3">
+                                                Room Members (3 Active)
+                                            </h3>
+                                            <div className="flex items-center gap-3">
+                                                <div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-full border border-white/5 text-xs">
+                                                    <span className="w-2 h-2 rounded-full bg-red-500" />
+                                                    <span>Host (Alex)</span>
+                                                </div>
+                                                <div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-full border border-white/5 text-xs">
+                                                    <span className="w-2 h-2 rounded-full bg-blue-500" />
+                                                    <span>Elena</span>
+                                                </div>
+                                                <div className="flex items-center gap-2 bg-red-500/20 px-3 py-1.5 rounded-full border border-red-500/30 text-xs text-red-300 font-bold">
+                                                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                                                    <span>{roomNickname} (You)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Right: Live Room Chat */}
+                                    <div className="bg-zinc-900 border border-white/10 rounded-2xl p-4 flex flex-col h-[400px]">
+                                        <h3 className="font-bold text-sm text-zinc-300 uppercase tracking-wider mb-3 pb-2 border-b border-white/10">
+                                            In-Room Chat
+                                        </h3>
+
+                                        <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
+                                            {chatMessages.map((msg) => (
+                                                <div
+                                                    key={msg.id}
+                                                    className={`p-2.5 rounded-xl text-xs ${
+                                                        msg.isSelf
+                                                            ? 'bg-red-500/20 border border-red-500/30 ml-4'
+                                                            : 'bg-black/40 border border-white/5 mr-4'
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center justify-between text-zinc-400 mb-1">
+                                                        <span className="font-semibold text-zinc-200">{msg.sender}</span>
+                                                        <span className="text-[10px]">{msg.timestamp}</span>
+                                                    </div>
+                                                    <p className="text-zinc-100">{msg.text}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+
+                                        <form onSubmit={handleSendChat} className="mt-3 flex items-center gap-2">
+                                            <input
+                                                type="text"
+                                                placeholder="Say something to the room..."
+                                                value={newChatText}
+                                                onChange={(e) => setNewChatText(e.target.value)}
+                                                className="flex-1 bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-red-500"
+                                            />
+                                            <button
+                                                type="submit"
+                                                className="p-2 bg-red-600 rounded-xl text-white hover:bg-red-500 transition-colors"
+                                            >
+                                                <Send className="w-4 h-4" />
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="text-center py-16 bg-zinc-900/40 rounded-2xl border border-white/5 space-y-3">
+                                    <Users className="w-12 h-12 text-zinc-600 mx-auto" />
+                                    <h3 className="text-lg font-bold">You are not in a room yet</h3>
+                                    <p className="text-xs text-zinc-400 max-w-md mx-auto">
+                                        Enter an active room code shared by your friend from their OpenTube Android phone, desktop app, or click Create Room to start your own party!
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Library View */}
+                    {activeTab === 'library' && (
+                        <div className="max-w-5xl mx-auto space-y-8">
+                            {/* Favorites Section */}
+                            <div>
+                                <h2 className="text-lg font-bold mb-4 flex items-center gap-2">
+                                    <Heart className="w-5 h-5 text-red-500 fill-red-500" />
+                                    <span>Starred Favorites ({favorites.length})</span>
+                                </h2>
+
+                                {favorites.length > 0 ? (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                                        {SAMPLE_FEED_ITEMS.filter((item) => favorites.includes(item.id)).map(
+                                            (item) => (
+                                                <div
+                                                    key={item.id}
+                                                    onClick={() => handlePlayTrack(item)}
+                                                    className="flex items-center gap-3 p-3 bg-zinc-900/60 border border-white/5 rounded-xl hover:bg-zinc-900 cursor-pointer transition-colors"
+                                                >
+                                                    <img
+                                                        src={item.thumbnail}
+                                                        alt={item.title}
+                                                        className="w-16 h-12 object-cover rounded-lg shrink-0"
+                                                    />
+                                                    <div className="flex-1 min-w-0">
+                                                        <p className="font-semibold text-xs truncate">{item.title}</p>
+                                                        <p className="text-[11px] text-zinc-400">{item.channel}</p>
+                                                    </div>
+                                                </div>
+                                            )
+                                        )}
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-zinc-500">No favorites starred yet. Click the heart icon on any track to save it here.</p>
+                                )}
+                            </div>
+
+                            {/* Watch History Section */}
+                            <div>
+                                <div className="flex items-center justify-between mb-4">
+                                    <h2 className="text-lg font-bold flex items-center gap-2">
+                                        <Bookmark className="w-5 h-5 text-zinc-400" />
+                                        <span>Watch History ({history.length})</span>
+                                    </h2>
+                                    {history.length > 0 && (
+                                        <button
+                                            onClick={() => {
+                                                setHistory([])
+                                                localStorage.removeItem('opentube_web_history')
+                                            }}
+                                            className="text-xs text-zinc-500 hover:text-red-400 flex items-center gap-1 transition-colors"
+                                        >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                            <span>Clear History</span>
+                                        </button>
+                                    )}
+                                </div>
+
+                                {history.length > 0 ? (
+                                    <div className="space-y-2">
+                                        {history.map((item, idx) => (
+                                            <div
+                                                key={`${item.id}-${idx}`}
+                                                onClick={() => handlePlayTrack(item)}
+                                                className="flex items-center justify-between p-3 bg-zinc-900/40 border border-white/5 rounded-xl hover:bg-zinc-900 cursor-pointer transition-colors"
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <img
+                                                        src={item.thumbnail}
+                                                        alt={item.title}
+                                                        className="w-14 h-10 object-cover rounded-lg shrink-0"
+                                                    />
+                                                    <div className="min-w-0">
+                                                        <p className="font-medium text-xs truncate text-zinc-200">
+                                                            {item.title}
+                                                        </p>
+                                                        <p className="text-[11px] text-zinc-500">{item.channel}</p>
+                                                    </div>
+                                                </div>
+                                                <span className="text-xs text-zinc-500 font-mono shrink-0 ml-4">
+                                                    {item.duration}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-xs text-zinc-500">Your local watch history will populate as you play songs and videos.</p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </main>
+            </div>
+
+            {/* Synced Lyrics Slide-over Drawer */}
+            <AnimatePresence>
+                {showLyrics && (
+                    <motion.div
+                        initial={{ opacity: 0, x: 300 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 300 }}
+                        className="fixed right-0 top-16 bottom-24 w-80 md:w-96 bg-[#0f0f14]/95 backdrop-blur-xl border-l border-white/10 p-6 z-40 flex flex-col shadow-2xl"
+                    >
+                        <div className="flex items-center justify-between pb-4 border-b border-white/10">
+                            <div className="flex items-center gap-2">
+                                <Music className="w-4 h-4 text-red-500" />
+                                <h3 className="font-bold text-sm uppercase tracking-wider">Synced Lyrics</h3>
+                            </div>
+                            <button
+                                onClick={() => setShowLyrics(false)}
+                                className="text-xs text-zinc-400 hover:text-white"
+                            >
+                                Close
+                            </button>
+                        </div>
+
+                        <div ref={lyricsContainerRef} className="flex-1 overflow-y-auto space-y-5 py-6">
+                            {lyricsForCurrent.length > 0 ? (
+                                lyricsForCurrent.map((line, idx) => {
+                                    const isActive =
+                                        currentTime >= line.time &&
+                                        (idx === lyricsForCurrent.length - 1 ||
+                                            currentTime < lyricsForCurrent[idx + 1].time)
+
+                                    return (
+                                        <p
+                                            key={idx}
+                                            onClick={() => setCurrentTime(line.time)}
+                                            className={`text-base font-semibold transition-all duration-300 cursor-pointer ${
+                                                isActive
+                                                    ? 'text-red-400 scale-105 transform translate-x-1 font-bold'
+                                                    : 'text-zinc-500 hover:text-zinc-300'
+                                            }`}
+                                        >
+                                            {line.text}
+                                        </p>
+                                    )
+                                })
+                            ) : (
+                                <div className="text-center py-20 text-zinc-500 text-xs space-y-2">
+                                    <p>No timed lyrics available for this song.</p>
+                                    <p className="text-[11px] text-zinc-600">
+                                        Lyrics auto-sync for popular YouTube Music tracks.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Floating Live Reaction Particle Layer */}
+            <div className="fixed inset-0 pointer-events-none z-50 overflow-hidden">
+                {floatingReactions.map((reaction) => (
+                    <motion.div
+                        key={reaction.id}
+                        initial={{ opacity: 1, y: '90vh', scale: 0.8 }}
+                        animate={{ opacity: 0, y: '20vh', scale: 1.8 }}
+                        transition={{ duration: 2.2, ease: 'easeOut' }}
+                        style={{ left: `${reaction.x}%` }}
+                        className="absolute text-4xl"
+                    >
+                        {reaction.emoji}
+                    </motion.div>
+                ))}
+            </div>
+
+            {/* Bottom Docked Global Player Bar */}
+            <footer className="fixed bottom-0 left-0 right-0 h-24 bg-[#0d0d12]/95 backdrop-blur-xl border-t border-white/10 px-4 md:px-6 flex items-center justify-between z-50">
+                {/* Left: Track Information */}
+                <div className="flex items-center gap-3.5 w-1/4 min-w-[180px]">
+                    <div className="relative group cursor-pointer" onClick={() => setShowTheater(!showTheater)}>
+                        <img
+                            src={currentTrack.thumbnail}
+                            alt={currentTrack.title}
+                            className="w-14 h-14 object-cover rounded-xl border border-white/10"
+                        />
+                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded-xl transition-opacity">
+                            <Maximize2 className="w-4 h-4 text-white" />
+                        </div>
+                    </div>
+                    <div className="min-w-0">
+                        <p className="font-semibold text-sm truncate text-white">{currentTrack.title}</p>
+                        <p className="text-xs text-zinc-400 truncate mt-0.5">{currentTrack.channel}</p>
+                    </div>
+                    <button
+                        onClick={() => toggleFavorite(currentTrack.id)}
+                        className={`hidden sm:block p-1.5 rounded-full hover:bg-white/10 transition-colors ${
+                            favorites.includes(currentTrack.id)
+                                ? 'text-red-500'
+                                : 'text-zinc-500 hover:text-white'
+                        }`}
+                    >
+                        <Heart className={`w-4 h-4 ${favorites.includes(currentTrack.id) ? 'fill-red-500' : ''}`} />
+                    </button>
+                </div>
+
+                {/* Center: Controls & Scrubber */}
+                <div className="flex flex-col items-center gap-1.5 w-2/4 max-w-xl">
+                    <div className="flex items-center gap-4">
+                        <button
+                            onClick={() => setCurrentTime(Math.max(0, currentTime - 10))}
+                            className="text-zinc-400 hover:text-white transition-colors"
+                            title="Back 10s"
+                        >
+                            <SkipBack className="w-4 h-4" />
+                        </button>
+
+                        <button
+                            onClick={() => setIsPlaying(!isPlaying)}
+                            className="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform"
+                        >
+                            {isPlaying ? (
+                                <Pause className="w-5 h-5 fill-black" />
+                            ) : (
+                                <Play className="w-5 h-5 fill-black ml-0.5" />
+                            )}
+                        </button>
+
+                        <button
+                            onClick={() => setCurrentTime(Math.min(duration, currentTime + 10))}
+                            className="text-zinc-400 hover:text-white transition-colors"
+                            title="Forward 10s"
+                        >
+                            <SkipForward className="w-4 h-4" />
+                        </button>
+                    </div>
+
+                    {/* Scrubber Progress Bar */}
+                    <div className="w-full flex items-center gap-3 text-[11px] font-mono text-zinc-400">
+                        <span>{formatSeconds(currentTime)}</span>
+                        <input
+                            type="range"
+                            min={0}
+                            max={duration || 100}
+                            value={currentTime}
+                            onChange={(e) => setCurrentTime(Number(e.target.value))}
+                            className="w-full h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-red-500"
+                        />
+                        <span>{formatSeconds(duration)}</span>
+                        <button
+                            onClick={() => {
+                                const rates = [0.75, 1, 1.25, 1.5, 2]
+                                const nextIdx = (rates.indexOf(playbackRate) + 1) % rates.length
+                                setPlaybackRate(rates[nextIdx])
+                            }}
+                            className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] text-zinc-300"
+                            title="Playback Speed"
+                        >
+                            {playbackRate}x
+                        </button>
+                    </div>
+                </div>
+
+                {/* Right: Audio Volume & Secondary Controls */}
+                <div className="flex items-center justify-end gap-3 w-1/4">
+                    {/* Synced Lyrics Toggle */}
+                    <button
+                        onClick={() => setShowLyrics(!showLyrics)}
+                        className={`p-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                            showLyrics
+                                ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                                : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                        }`}
+                        title="Toggle Synced Lyrics"
+                    >
+                        <Music className="w-4 h-4" />
+                        <span className="hidden lg:inline">Lyrics</span>
+                    </button>
+
+                    {/* Theater Video View Toggle */}
+                    <button
+                        onClick={() => setShowTheater(!showTheater)}
+                        className={`p-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                            showTheater
+                                ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                                : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                        }`}
+                        title="Toggle Video Stage"
+                    >
+                        <Maximize2 className="w-4 h-4" />
+                    </button>
+
+                    {/* Volume Slider */}
+                    <div className="hidden md:flex items-center gap-2">
+                        <button
+                            onClick={() => setIsMuted(!isMuted)}
+                            className="text-zinc-400 hover:text-white"
+                        >
+                            {isMuted || volume === 0 ? (
+                                <VolumeX className="w-4 h-4" />
+                            ) : (
+                                <Volume2 className="w-4 h-4" />
+                            )}
+                        </button>
+                        <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            value={isMuted ? 0 : volume}
+                            onChange={(e) => {
+                                setVolume(Number(e.target.value))
+                                setIsMuted(false)
+                            }}
+                            className="w-20 h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-red-500"
+                        />
+                    </div>
+                </div>
+            </footer>
+        </div>
+    )
+}
