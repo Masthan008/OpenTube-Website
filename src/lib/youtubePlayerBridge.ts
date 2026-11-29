@@ -12,7 +12,7 @@ export interface YouTubePlayerCallbacks {
     onReady?: () => void
     onStateChange?: (state: PlayerStateString) => void
     onProgress?: (currentTime: number, duration: number) => void
-    onError?: (code: number) => void
+    onError?: (code: number, message: string) => void
 }
 
 let apiPromise: Promise<any> | null = null
@@ -86,17 +86,16 @@ export class YouTubePlayerBridge {
 
             this.player = new YT.Player(containerId, {
                 videoId: initialVideoId,
+                host: 'https://www.youtube-nocookie.com',
                 playerVars: {
                     autoplay: 1,
-                    controls: 0, // Custom OpenTube M3 controls
-                    disablekb: 1,
+                    controls: 0, // Clean OpenTube transport controls
                     enablejsapi: 1,
                     fs: 0,
                     iv_load_policy: 3,
                     modestbranding: 1,
                     playsinline: 1,
                     rel: 0,
-                    origin: window.location.origin,
                 },
                 events: {
                     onReady: (event: any) => {
@@ -105,7 +104,11 @@ export class YouTubePlayerBridge {
                         this.startProgressPolling()
                         if (this.pendingPlay) {
                             this.pendingPlay = false
-                            event.target.playVideo()
+                            try {
+                                event.target.playVideo()
+                            } catch {
+                                // Ignore
+                            }
                         }
                         resolve()
                     },
@@ -114,7 +117,18 @@ export class YouTubePlayerBridge {
                         this.callbacks.onStateChange?.(stateStr)
                     },
                     onError: (event: any) => {
-                        this.callbacks.onError?.(event.data)
+                        const code = Number(event.data)
+                        let message = 'Playback error occurred'
+                        if (code === 150 || code === 101) {
+                            message = 'Playback restricted in embedded player by creator'
+                        } else if (code === 100) {
+                            message = 'Video not found or removed'
+                        } else if (code === 2) {
+                            message = 'Invalid video ID parameter'
+                        } else if (code === 5) {
+                            message = 'HTML5 player rendering error'
+                        }
+                        this.callbacks.onError?.(code, message)
                     },
                 },
             })

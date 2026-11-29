@@ -34,6 +34,8 @@ import {
     Shuffle,
     ListMusic,
     Loader2,
+    ExternalLink,
+    AlertCircle,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import {
@@ -47,6 +49,7 @@ import {
     searchYouTube,
     fetchTrendingVideos,
     fetchTrendingMusic,
+    fetchCategoryFeed,
     fetchRelatedVideos,
 } from '@/lib/youtubeWebService'
 import { YouTubePlayerBridge } from '@/lib/youtubePlayerBridge'
@@ -78,6 +81,7 @@ export function WebApp() {
     const [isShuffle, setIsShuffle] = useState(false)
     const [queue, setQueue] = useState<PlayableItem[]>([])
     const [isUserScrubbing, setIsUserScrubbing] = useState(false)
+    const [playbackError, setPlaybackError] = useState<string | null>(null)
 
     // Lyrics State
     const [lyrics, setLyrics] = useState<LyricLine[]>([])
@@ -132,6 +136,8 @@ export function WebApp() {
 
     // Autoplay / Next Track Handler
     const handlePlayNext = useCallback(() => {
+        setPlaybackError(null)
+
         if (repeatMode === 'one') {
             bridgeRef.current?.seekTo(0)
             bridgeRef.current?.play()
@@ -163,6 +169,7 @@ export function WebApp() {
 
     // Previous Track Handler
     const handlePlayPrev = () => {
+        setPlaybackError(null)
         if (currentTime > 4) {
             bridgeRef.current?.seekTo(0)
             setCurrentTime(0)
@@ -187,6 +194,7 @@ export function WebApp() {
             onStateChange: (state) => {
                 if (state === 'playing') {
                     setIsPlaying(true)
+                    setPlaybackError(null)
                 } else if (state === 'paused') {
                     setIsPlaying(false)
                 } else if (state === 'ended') {
@@ -201,8 +209,16 @@ export function WebApp() {
                     setDuration(dur)
                 }
             },
-            onError: (code) => {
-                console.warn('YouTube Player reported error:', code)
+            onError: (code, message) => {
+                console.warn('YouTube Player reported error:', code, message)
+                if (code === 150 || code === 101) {
+                    setPlaybackError('Creator restricted embedded playback. Skipping to next song...')
+                    setTimeout(() => {
+                        handlePlayNext()
+                    }, 3000)
+                } else {
+                    setPlaybackError(message)
+                }
             },
         })
 
@@ -271,27 +287,22 @@ export function WebApp() {
         setActiveCategory(category)
         setIsLoadingFeed(true)
 
-        if (category === 'All') {
-            const fetcher = activeTab === 'music' ? fetchTrendingMusic : fetchTrendingVideos
-            fetcher().then((items) => {
+        fetchCategoryFeed(category)
+            .then((items) => {
                 setFeedItems(items)
+            })
+            .finally(() => {
                 setIsLoadingFeed(false)
             })
-            return
-        }
-
-        searchYouTube(`${category} music`, 'music').then((results) => {
-            setFeedItems(results)
-            setIsLoadingFeed(false)
-        })
     }
 
     // Play Track Handler
     const handlePlayTrack = (item: PlayableItem) => {
+        setPlaybackError(null)
         setCurrentTrack(item)
         setIsPlaying(true)
         setCurrentTime(0)
-        setDuration(item.durationSeconds || 180)
+        setDuration(item.durationSeconds || 210)
 
         if (bridgeRef.current) {
             bridgeRef.current.loadVideo(item.id, true)
@@ -516,7 +527,7 @@ export function WebApp() {
                         )}
                         <input
                             type="text"
-                            placeholder="Search YouTube videos, songs, or paste any YouTube link..."
+                            placeholder="Search YouTube videos, songs, artists, or paste YouTube link..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             onKeyDown={(e) => {
@@ -561,7 +572,7 @@ export function WebApp() {
             </header>
 
             {/* Main Application Shell */}
-            <div className="flex-1 flex overflow-hidden">
+            <div className="flex-1 flex overflow-hidden relative">
                 {/* Left Navigation Sidebar */}
                 <aside className="w-16 md:w-56 border-r border-white/10 bg-[#0d0d11] flex flex-col justify-between py-4 shrink-0">
                     <nav className="space-y-1.5 px-2">
@@ -638,7 +649,7 @@ export function WebApp() {
                                 <span>Zero-Data Mode</span>
                             </div>
                             <p className="text-[11px] leading-relaxed text-zinc-400">
-                                All favorites, watch history, and room states stay in your browser.
+                                Favorites, history, and room states remain fully private in your browser.
                             </p>
                         </div>
                     </div>
@@ -646,16 +657,53 @@ export function WebApp() {
 
                 {/* Central Content Area */}
                 <main className="flex-1 overflow-y-auto bg-[#0a0a0c] p-4 md:p-6 pb-32">
-                    {/* Persistent YouTube IFrame Slot (Dockable / Theater) */}
-                    <div
-                        className={
-                            showTheater
-                                ? 'bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl relative aspect-video w-full max-h-[520px] mb-6 transition-all'
-                                : 'fixed -top-[9999px] -left-[9999px] w-1 h-1 opacity-0 pointer-events-none'
-                        }
-                    >
-                        <div id="opentube-yt-iframe" className="w-full h-full" />
-                    </div>
+                    {/* Active Playback Error Warning Banner */}
+                    {playbackError && (
+                        <div className="max-w-7xl mx-auto mb-4 bg-amber-500/15 border border-amber-500/30 rounded-xl p-3.5 flex items-center justify-between text-xs text-amber-200">
+                            <div className="flex items-center gap-2">
+                                <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+                                <span>{playbackError}</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <a
+                                    href={`https://www.youtube.com/watch?v=${currentTrack.id}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="px-2.5 py-1 bg-amber-500/20 hover:bg-amber-500/30 rounded text-amber-300 font-semibold flex items-center gap-1 transition-colors"
+                                >
+                                    <span>Watch on YouTube</span>
+                                    <ExternalLink className="w-3 h-3" />
+                                </a>
+                                <button
+                                    onClick={() => handlePlayNext()}
+                                    className="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 rounded text-white font-semibold transition-colors"
+                                >
+                                    Play Next
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Theater Video Stage (When Expanded) */}
+                    {showTheater && (
+                        <div className="max-w-7xl mx-auto mb-6">
+                            <div className="bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl relative aspect-video w-full max-h-[540px]">
+                                <div className="absolute top-3 right-3 z-30 flex items-center gap-2 bg-black/60 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-white/10">
+                                    <span className="text-xs text-zinc-300 font-medium hidden sm:inline px-1">
+                                        Theater Mode
+                                    </span>
+                                    <button
+                                        onClick={() => setShowTheater(false)}
+                                        className="p-1 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
+                                        title="Dock to Floating Mini Player"
+                                    >
+                                        <Minimize2 className="w-4 h-4" />
+                                    </button>
+                                </div>
+                                <div id="opentube-yt-iframe" className="w-full h-full" />
+                            </div>
+                        </div>
+                    )}
 
                     {/* Home / Music Hub View */}
                     {(activeTab === 'home' || activeTab === 'music') && (
@@ -686,7 +734,7 @@ export function WebApp() {
                                         {searchQuery.trim()
                                             ? `Search Results for "${searchQuery}"`
                                             : activeTab === 'music'
-                                            ? 'YouTube Music Trending'
+                                            ? 'Trending YouTube Music & Top Hits'
                                             : 'Explore Recommended Videos'}
                                     </span>
                                     <span className="text-xs text-zinc-500 font-normal">
@@ -740,7 +788,9 @@ export function WebApp() {
                                                         </div>
 
                                                         {/* Duration Badge */}
-                                                        <span className="absolute bottom-2 right-2 px-1.5 py-0.5 text-[11px] font-semibold bg-black/80 rounded text-zinc-200">
+                                                        <span className={`absolute bottom-2 right-2 px-1.5 py-0.5 text-[11px] font-semibold rounded ${
+                                                            item.duration === 'LIVE' ? 'bg-red-600 text-white animate-pulse' : 'bg-black/80 text-zinc-200'
+                                                        }`}>
                                                             {item.duration}
                                                         </span>
 
@@ -1079,6 +1129,35 @@ export function WebApp() {
                         </div>
                     )}
                 </main>
+
+                {/* Floating Docked Picture-in-Picture Video Stage (When Theater Mode is OFF) */}
+                {!showTheater && (
+                    <aside
+                        aria-label="Floating Video Player"
+                        className="fixed bottom-28 right-4 md:right-8 z-40 w-72 sm:w-80 aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-black transition-all duration-300 group"
+                    >
+                        {/* Overlay Controls */}
+                        <div className="absolute top-2 right-2 z-20 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
+                            <button
+                                onClick={() => setShowTheater(true)}
+                                className="p-1 text-white hover:text-red-400 transition-colors"
+                                title="Expand to Theater View"
+                            >
+                                <Maximize2 className="w-3.5 h-3.5" />
+                            </button>
+                            <a
+                                href={`https://www.youtube.com/watch?v=${currentTrack.id}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="p-1 text-zinc-300 hover:text-white transition-colors"
+                                title="Open in YouTube"
+                            >
+                                <ExternalLink className="w-3 h-3" />
+                            </a>
+                        </div>
+                        <div id="opentube-yt-iframe" className="w-full h-full" />
+                    </aside>
+                )}
             </div>
 
             {/* Synced Lyrics Slide-over Drawer */}
@@ -1134,7 +1213,7 @@ export function WebApp() {
                                 })
                             ) : (
                                 <div className="text-center py-20 text-zinc-500 text-xs space-y-2">
-                                    <p>No timed lyrics available for this song.</p>
+                                    <p>No timed lyrics available for this track.</p>
                                     <p className="text-[11px] text-zinc-600">
                                         Lyrics auto-sync for popular YouTube Music tracks via LRCLIB.
                                     </p>
@@ -1434,7 +1513,7 @@ export function WebApp() {
                                 ? 'bg-red-500/20 text-red-400 border border-red-500/30'
                                 : 'text-zinc-400 hover:bg-white/10 hover:text-white'
                         }`}
-                        title={showTheater ? 'Dock Video Stage' : 'Expand Video Stage'}
+                        title={showTheater ? 'Dock to Floating Mini Player' : 'Expand to Full Theater'}
                     >
                         <Maximize2 className="w-4 h-4" />
                     </button>
