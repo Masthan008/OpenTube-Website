@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -9,6 +9,7 @@ import {
     Volume2,
     VolumeX,
     Maximize2,
+    Minimize2,
     Search,
     Compass,
     Music,
@@ -28,23 +29,39 @@ import {
     Copy,
     X,
     Clock,
+    Repeat,
+    Repeat1,
+    Shuffle,
+    ListMusic,
+    Loader2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import {
     PlayableItem,
     SAMPLE_FEED_ITEMS,
-    SAMPLE_LYRICS,
+    LyricLine,
     ChatMessage,
     FloatingReaction,
 } from '@/lib/webPlayerStore'
+import {
+    searchYouTube,
+    fetchTrendingVideos,
+    fetchTrendingMusic,
+    fetchRelatedVideos,
+} from '@/lib/youtubeWebService'
+import { YouTubePlayerBridge } from '@/lib/youtubePlayerBridge'
+import { fetchLyrics } from '@/lib/lyricsService'
 
 type TabType = 'home' | 'music' | 'share-together' | 'library'
+type RepeatMode = 'off' | 'all' | 'one'
 
 export function WebApp() {
-    // Current Active Tab
+    // Current Active Tab & Feed
     const [activeTab, setActiveTab] = useState<TabType>('home')
     const [searchQuery, setSearchQuery] = useState('')
     const [activeCategory, setActiveCategory] = useState('All')
+    const [feedItems, setFeedItems] = useState<PlayableItem[]>(SAMPLE_FEED_ITEMS)
+    const [isLoadingFeed, setIsLoadingFeed] = useState(false)
 
     // Player State
     const [currentTrack, setCurrentTrack] = useState<PlayableItem>(SAMPLE_FEED_ITEMS[0])
@@ -56,6 +73,20 @@ export function WebApp() {
     const [playbackRate, setPlaybackRate] = useState(1)
     const [showLyrics, setShowLyrics] = useState(false)
     const [showTheater, setShowTheater] = useState(false)
+    const [showQueue, setShowQueue] = useState(false)
+    const [repeatMode, setRepeatMode] = useState<RepeatMode>('off')
+    const [isShuffle, setIsShuffle] = useState(false)
+    const [queue, setQueue] = useState<PlayableItem[]>([])
+    const [isUserScrubbing, setIsUserScrubbing] = useState(false)
+
+    // Lyrics State
+    const [lyrics, setLyrics] = useState<LyricLine[]>([])
+    const [isLoadingLyrics, setIsLoadingLyrics] = useState(false)
+    const lyricsContainerRef = useRef<HTMLDivElement>(null)
+
+    // YouTube Bridge Ref
+    const bridgeRef = useRef<YouTubePlayerBridge | null>(null)
+    const bridgeMountedRef = useRef(false)
 
     // Library State (persisted in localStorage)
     const [favorites, setFavorites] = useState<string[]>(() => {
@@ -79,8 +110,8 @@ export function WebApp() {
     const [inputRoomCode, setInputRoomCode] = useState('')
     const [roomNickname, setRoomNickname] = useState('You')
     const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
-        { id: '1', sender: 'Host (Alex)', text: 'Welcome to the OpenTube Jam room! 🎧', timestamp: '10:42 PM' },
-        { id: '2', sender: 'Elena', text: 'Hey everyone! Song sounds crystal clear.', timestamp: '10:43 PM' },
+        { id: '1', sender: 'Host (Alex)', text: 'Welcome to OpenTube Web! 🎧 Streaming in sync.', timestamp: '10:42 PM' },
+        { id: '2', sender: 'Elena', text: 'Audio sounds super crisp and high quality.', timestamp: '10:43 PM' },
     ])
     const [newChatText, setNewChatText] = useState('')
     const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([])
@@ -99,6 +130,266 @@ export function WebApp() {
     const [showConnectModal, setShowConnectModal] = useState(false)
     const [copiedRoomLink, setCopiedRoomLink] = useState(false)
 
+    // Autoplay / Next Track Handler
+    const handlePlayNext = useCallback(() => {
+        if (repeatMode === 'one') {
+            bridgeRef.current?.seekTo(0)
+            bridgeRef.current?.play()
+            return
+        }
+
+        if (queue.length > 0) {
+            const [nextItem, ...remainingQueue] = queue
+            setQueue(remainingQueue)
+            handlePlayTrack(nextItem)
+            return
+        }
+
+        // Pick next track from current feed
+        const currentIndex = feedItems.findIndex((item) => item.id === currentTrack.id)
+        if (currentIndex !== -1 && currentIndex + 1 < feedItems.length) {
+            handlePlayTrack(feedItems[currentIndex + 1])
+        } else if (repeatMode === 'all' && feedItems.length > 0) {
+            handlePlayTrack(feedItems[0])
+        } else {
+            // Autoplay related videos
+            fetchRelatedVideos(currentTrack.id).then((related) => {
+                if (related.length > 0) {
+                    handlePlayTrack(related[0])
+                }
+            })
+        }
+    }, [queue, feedItems, currentTrack, repeatMode])
+
+    // Previous Track Handler
+    const handlePlayPrev = () => {
+        if (currentTime > 4) {
+            bridgeRef.current?.seekTo(0)
+            setCurrentTime(0)
+            return
+        }
+        if (history.length > 1) {
+            const previousTrack = history[1]
+            handlePlayTrack(previousTrack)
+        }
+    }
+
+    // Initialize YouTube Player Bridge on mount
+    useEffect(() => {
+        if (bridgeMountedRef.current) return
+        bridgeMountedRef.current = true
+
+        const bridge = new YouTubePlayerBridge({
+            onReady: () => {
+                bridge.setVolume(isMuted ? 0 : volume)
+                bridge.setPlaybackRate(playbackRate)
+            },
+            onStateChange: (state) => {
+                if (state === 'playing') {
+                    setIsPlaying(true)
+                } else if (state === 'paused') {
+                    setIsPlaying(false)
+                } else if (state === 'ended') {
+                    handlePlayNext()
+                }
+            },
+            onProgress: (time, dur) => {
+                if (!isUserScrubbing) {
+                    setCurrentTime(time)
+                }
+                if (dur > 0) {
+                    setDuration(dur)
+                }
+            },
+            onError: (code) => {
+                console.warn('YouTube Player reported error:', code)
+            },
+        })
+
+        bridgeRef.current = bridge
+        bridge.mount('opentube-yt-iframe', currentTrack.id)
+
+        return () => {
+            bridge.destroy()
+            bridgeRef.current = null
+            bridgeMountedRef.current = false
+        }
+    }, [])
+
+    // Fetch initial feed based on active tab
+    useEffect(() => {
+        let isMounted = true
+        setIsLoadingFeed(true)
+
+        if (activeTab === 'home') {
+            fetchTrendingVideos()
+                .then((items) => {
+                    if (isMounted) setFeedItems(items)
+                })
+                .finally(() => {
+                    if (isMounted) setIsLoadingFeed(false)
+                })
+        } else if (activeTab === 'music') {
+            fetchTrendingMusic()
+                .then((items) => {
+                    if (isMounted) setFeedItems(items)
+                })
+                .finally(() => {
+                    if (isMounted) setIsLoadingFeed(false)
+                })
+        } else {
+            setIsLoadingFeed(false)
+        }
+
+        return () => {
+            isMounted = false
+        }
+    }, [activeTab])
+
+    // Live search with 350ms debounce
+    useEffect(() => {
+        if (!searchQuery.trim()) {
+            return
+        }
+
+        const timer = setTimeout(() => {
+            setIsLoadingFeed(true)
+            searchYouTube(searchQuery, activeTab === 'music' ? 'music' : 'video')
+                .then((results) => {
+                    setFeedItems(results)
+                })
+                .finally(() => {
+                    setIsLoadingFeed(false)
+                })
+        }, 350)
+
+        return () => clearTimeout(timer)
+    }, [searchQuery, activeTab])
+
+    // Category click handler
+    const handleCategorySelect = (category: string) => {
+        setActiveCategory(category)
+        setIsLoadingFeed(true)
+
+        if (category === 'All') {
+            const fetcher = activeTab === 'music' ? fetchTrendingMusic : fetchTrendingVideos
+            fetcher().then((items) => {
+                setFeedItems(items)
+                setIsLoadingFeed(false)
+            })
+            return
+        }
+
+        searchYouTube(`${category} music`, 'music').then((results) => {
+            setFeedItems(results)
+            setIsLoadingFeed(false)
+        })
+    }
+
+    // Play Track Handler
+    const handlePlayTrack = (item: PlayableItem) => {
+        setCurrentTrack(item)
+        setIsPlaying(true)
+        setCurrentTime(0)
+        setDuration(item.durationSeconds || 180)
+
+        if (bridgeRef.current) {
+            bridgeRef.current.loadVideo(item.id, true)
+        }
+
+        // Update history
+        setHistory((prev) => {
+            const filtered = prev.filter((h) => h.id !== item.id)
+            const updated = [item, ...filtered].slice(0, 50)
+            try {
+                localStorage.setItem('opentube_web_history', JSON.stringify(updated))
+            } catch {
+                // ignore
+            }
+            return updated
+        })
+
+        // Fetch Synchronized Lyrics
+        setIsLoadingLyrics(true)
+        fetchLyrics(item.id, item.title, item.channel)
+            .then((syncedLines) => {
+                setLyrics(syncedLines)
+            })
+            .catch(() => {
+                setLyrics([])
+            })
+            .finally(() => {
+                setIsLoadingLyrics(false)
+            })
+    }
+
+    // Toggle Play / Pause
+    const handleTogglePlay = () => {
+        if (!bridgeRef.current) return
+        if (isPlaying) {
+            bridgeRef.current.pause()
+            setIsPlaying(false)
+        } else {
+            bridgeRef.current.play()
+            setIsPlaying(true)
+        }
+    }
+
+    // Timeline Scrubber handlers
+    const handleScrubChange = (newSec: number) => {
+        setIsUserScrubbing(true)
+        setCurrentTime(newSec)
+    }
+
+    const handleScrubCommit = (newSec: number) => {
+        setIsUserScrubbing(false)
+        setCurrentTime(newSec)
+        bridgeRef.current?.seekTo(newSec, true)
+    }
+
+    // Volume change
+    const handleVolumeChange = (newVol: number) => {
+        setVolume(newVol)
+        setIsMuted(false)
+        bridgeRef.current?.setVolume(newVol)
+    }
+
+    const handleToggleMute = () => {
+        const nextMuted = !isMuted
+        setIsMuted(nextMuted)
+        bridgeRef.current?.setMuted(nextMuted)
+    }
+
+    // Playback rate cycle
+    const handleCyclePlaybackRate = () => {
+        const rates = [0.75, 1, 1.25, 1.5, 2]
+        const nextIdx = (rates.indexOf(playbackRate) + 1) % rates.length
+        const nextRate = rates[nextIdx]
+        setPlaybackRate(nextRate)
+        bridgeRef.current?.setPlaybackRate(nextRate)
+    }
+
+    // Favorites toggle
+    const toggleFavorite = (id: string) => {
+        setFavorites((prev) => {
+            const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+            try {
+                localStorage.setItem('opentube_web_favorites', JSON.stringify(next))
+            } catch {
+                // ignore
+            }
+            return next
+        })
+    }
+
+    // Formatting
+    const formatSeconds = (sec: number) => {
+        if (!sec || isNaN(sec) || sec <= 0) return '0:00'
+        const mins = Math.floor(sec / 60)
+        const remSec = Math.floor(sec % 60)
+        return `${mins}:${remSec < 10 ? '0' : ''}${remSec}`
+    }
+
     // Sleep Timer countdown & gentle volume fade-out
     useEffect(() => {
         if (!isPlaying || sleepTimerRemaining === null) return
@@ -106,23 +397,26 @@ export function WebApp() {
             setSleepTimerRemaining((prev) => {
                 if (prev === null) return null
                 if (prev <= 1) {
+                    bridgeRef.current?.pause()
                     setIsPlaying(false)
                     setSleepTimerMode('off')
                     return null
                 }
-                // Gentle fade-out in final 15 seconds
                 if (prev <= 15) {
-                    setVolume((v) => Math.max(10, Math.floor(v * 0.85)))
+                    const faded = Math.max(10, Math.floor(volume * 0.85))
+                    setVolume(faded)
+                    bridgeRef.current?.setVolume(faded)
                 }
                 return prev - 1
             })
         }, 1000)
         return () => clearInterval(interval)
-    }, [isPlaying, sleepTimerRemaining])
+    }, [isPlaying, sleepTimerRemaining, volume])
 
     // End of track timer trigger
     useEffect(() => {
         if (isPlaying && sleepTimerMode === 'end_of_track' && currentTime >= duration - 1 && duration > 0) {
+            bridgeRef.current?.pause()
             setIsPlaying(false)
             setSleepTimerMode('off')
             setSleepTimerRemaining(null)
@@ -149,62 +443,6 @@ export function WebApp() {
         setTimeout(() => setCopiedRoomLink(false), 2000)
     }
 
-    // Simulated playback interval
-    useEffect(() => {
-        let timer: any
-        if (isPlaying) {
-            timer = setInterval(() => {
-                setCurrentTime((prev) => {
-                    if (prev >= duration) {
-                        return 0
-                    }
-                    return prev + 1
-                })
-            }, 1000 / playbackRate)
-        }
-        return () => clearInterval(timer)
-    }, [isPlaying, duration, playbackRate])
-
-    // Update history when track changes
-    useEffect(() => {
-        if (!currentTrack) return
-        setDuration(currentTrack.durationSeconds)
-        setCurrentTime(0)
-        setHistory((prev) => {
-            const filtered = prev.filter((item) => item.id !== currentTrack.id)
-            const updated = [currentTrack, ...filtered].slice(0, 30)
-            try {
-                localStorage.setItem('opentube_web_history', JSON.stringify(updated))
-            } catch {
-                // ignore
-            }
-            return updated
-        })
-    }, [currentTrack])
-
-    const handlePlayTrack = (item: PlayableItem) => {
-        setCurrentTrack(item)
-        setIsPlaying(true)
-    }
-
-    const toggleFavorite = (id: string) => {
-        setFavorites((prev) => {
-            const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-            try {
-                localStorage.setItem('opentube_web_favorites', JSON.stringify(next))
-            } catch {
-                // ignore
-            }
-            return next
-        })
-    }
-
-    const formatSeconds = (sec: number) => {
-        const mins = Math.floor(sec / 60)
-        const remSec = Math.floor(sec % 60)
-        return `${mins}:${remSec < 10 ? '0' : ''}${remSec}`
-    }
-
     // Reaction trigger
     const sendReaction = (emoji: string) => {
         const reactionId = Math.random().toString(36).substring(7)
@@ -229,21 +467,21 @@ export function WebApp() {
         setNewChatText('')
     }
 
-    // Filter items
-    const filteredFeed = SAMPLE_FEED_ITEMS.filter((item) => {
-        const matchesQuery =
-            !searchQuery ||
-            item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            item.channel.toLowerCase().includes(searchQuery.toLowerCase())
-        const matchesCat =
-            activeCategory === 'All' ||
-            (activeCategory === 'Music' && item.type === 'music') ||
-            (item.badge && item.badge.toLowerCase().includes(activeCategory.toLowerCase()))
-        return matchesQuery && matchesCat
-    })
-
-    const lyricsForCurrent = SAMPLE_LYRICS[currentTrack.id] || []
-    const lyricsContainerRef = useRef<HTMLDivElement>(null)
+    // Auto-scroll active lyric line into view
+    useEffect(() => {
+        if (!showLyrics || lyrics.length === 0) return
+        const activeIdx = lyrics.findIndex(
+            (line, idx) =>
+                currentTime >= line.time &&
+                (idx === lyrics.length - 1 || currentTime < lyrics[idx + 1].time)
+        )
+        if (activeIdx !== -1 && lyricsContainerRef.current) {
+            const activeEl = lyricsContainerRef.current.children[activeIdx] as HTMLElement
+            if (activeEl) {
+                activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }
+        }
+    }, [currentTime, showLyrics, lyrics])
 
     return (
         <div className="min-h-screen bg-[#0a0a0c] text-white flex flex-col font-sans selection:bg-red-500 selection:text-white">
@@ -262,7 +500,7 @@ export function WebApp() {
                         <div className="flex items-center gap-1.5">
                             <span className="font-bold text-lg tracking-tight">OpenTube</span>
                             <span className="text-[10px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/30">
-                                Web App
+                                Web Client
                             </span>
                         </div>
                     </Link>
@@ -271,34 +509,31 @@ export function WebApp() {
                 {/* Center Search Bar */}
                 <div className="flex-1 max-w-xl mx-4">
                     <div className="relative">
-                        <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        {isLoadingFeed ? (
+                            <Loader2 className="w-4 h-4 text-red-500 animate-spin absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        ) : (
+                            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        )}
                         <input
                             type="text"
-                            placeholder="Search videos, YouTube Music, or paste YouTube link..."
+                            placeholder="Search YouTube videos, songs, or paste any YouTube link..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && searchQuery.trim()) {
+                                    setIsLoadingFeed(true)
+                                    searchYouTube(searchQuery, activeTab === 'music' ? 'music' : 'video')
+                                        .then(setFeedItems)
+                                        .finally(() => setIsLoadingFeed(false))
+                                }
+                            }}
                             className="w-full bg-zinc-900/90 border border-white/10 rounded-full pl-10 pr-4 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500 transition-colors"
                         />
                     </div>
                 </div>
 
-                {/* Right Top Actions */}
+                {/* Right Quick Controls */}
                 <div className="flex items-center gap-3">
-                    {/* Share Together Room Indicator */}
-                    <button
-                        onClick={() => setActiveTab('share-together')}
-                        className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold transition-all ${
-                            isInRoom
-                                ? 'bg-red-500/20 text-red-400 border border-red-500/40 shadow-sm shadow-red-500/20'
-                                : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300'
-                        }`}
-                    >
-                        <Users className="w-3.5 h-3.5" />
-                        <span>{isInRoom ? `Room: ${roomCode}` : 'Share Together'}</span>
-                        {isInRoom && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
-                    </button>
-
-                    {/* Connect TV Button */}
                     <button
                         onClick={() => setShowConnectModal(true)}
                         className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors"
@@ -308,7 +543,7 @@ export function WebApp() {
                         <span>Connect TV</span>
                     </button>
 
-                    {/* Origin Island Mini Indicator */}
+                    {/* Active Track Indicator */}
                     <div className="hidden lg:flex items-center gap-2 bg-zinc-900/90 border border-white/10 px-3 py-1 rounded-full text-xs">
                         <Disc3 className={`w-3.5 h-3.5 text-red-500 ${isPlaying ? 'animate-spin' : ''}`} />
                         <span className="max-w-[120px] truncate font-medium text-zinc-300">
@@ -331,7 +566,10 @@ export function WebApp() {
                 <aside className="w-16 md:w-56 border-r border-white/10 bg-[#0d0d11] flex flex-col justify-between py-4 shrink-0">
                     <nav className="space-y-1.5 px-2">
                         <button
-                            onClick={() => setActiveTab('home')}
+                            onClick={() => {
+                                setActiveTab('home')
+                                setSearchQuery('')
+                            }}
                             className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${
                                 activeTab === 'home'
                                     ? 'bg-red-500/15 text-red-400 font-semibold'
@@ -343,7 +581,10 @@ export function WebApp() {
                         </button>
 
                         <button
-                            onClick={() => setActiveTab('music')}
+                            onClick={() => {
+                                setActiveTab('music')
+                                setSearchQuery('')
+                            }}
                             className={`w-full flex items-center gap-3.5 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${
                                 activeTab === 'music'
                                     ? 'bg-red-500/15 text-red-400 font-semibold'
@@ -405,123 +646,151 @@ export function WebApp() {
 
                 {/* Central Content Area */}
                 <main className="flex-1 overflow-y-auto bg-[#0a0a0c] p-4 md:p-6 pb-32">
+                    {/* Persistent YouTube IFrame Slot (Dockable / Theater) */}
+                    <div
+                        className={
+                            showTheater
+                                ? 'bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl relative aspect-video w-full max-h-[520px] mb-6 transition-all'
+                                : 'fixed -top-[9999px] -left-[9999px] w-1 h-1 opacity-0 pointer-events-none'
+                        }
+                    >
+                        <div id="opentube-yt-iframe" className="w-full h-full" />
+                    </div>
+
                     {/* Home / Music Hub View */}
                     {(activeTab === 'home' || activeTab === 'music') && (
                         <div className="space-y-6 max-w-7xl mx-auto">
                             {/* Filter Chips Bar */}
                             <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-                                {['All', 'Music', 'Lo-Fi', 'Pop', 'Synthwave', 'Rock'].map((cat) => (
-                                    <button
-                                        key={cat}
-                                        onClick={() => setActiveCategory(cat)}
-                                        className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
-                                            activeCategory === cat
-                                                ? 'bg-white text-black'
-                                                : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-white/5'
-                                        }`}
-                                    >
-                                        {cat}
-                                    </button>
-                                ))}
+                                {['All', 'Music', 'Lo-Fi', 'Pop', 'Synthwave', 'Rock', 'Hip Hop', 'Gaming'].map(
+                                    (cat) => (
+                                        <button
+                                            key={cat}
+                                            onClick={() => handleCategorySelect(cat)}
+                                            className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                                                activeCategory === cat
+                                                    ? 'bg-white text-black'
+                                                    : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-white/5'
+                                            }`}
+                                        >
+                                            {cat}
+                                        </button>
+                                    )
+                                )}
                             </div>
 
-                            {/* Active Video Theater Stage (if selected) */}
-                            {showTheater && (
-                                <div className="bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl relative aspect-video w-full max-h-[520px]">
-                                    <iframe
-                                        className="w-full h-full"
-                                        src={`https://www.youtube-nocookie.com/embed/${currentTrack.id}?autoplay=1&enablejsapi=1`}
-                                        title={currentTrack.title}
-                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                        allowFullScreen
-                                    />
-                                </div>
-                            )}
-
-                            {/* Video Grid */}
+                            {/* Feed Header */}
                             <div>
                                 <h2 className="text-xl font-bold tracking-tight mb-4 flex items-center justify-between">
                                     <span>
-                                        {activeTab === 'music' ? 'YouTube Music Trending' : 'Recommended Videos'}
+                                        {searchQuery.trim()
+                                            ? `Search Results for "${searchQuery}"`
+                                            : activeTab === 'music'
+                                            ? 'YouTube Music Trending'
+                                            : 'Explore Recommended Videos'}
                                     </span>
                                     <span className="text-xs text-zinc-500 font-normal">
-                                        Showing {filteredFeed.length} items
+                                        Showing {feedItems.length} items
                                     </span>
                                 </h2>
 
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5">
-                                    {filteredFeed.map((item) => {
-                                        const isCurrent = currentTrack.id === item.id
-                                        const isFav = favorites.includes(item.id)
-
-                                        return (
+                                {isLoadingFeed ? (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5">
+                                        {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                                             <div
-                                                key={item.id}
-                                                className={`group rounded-xl overflow-hidden border transition-all duration-200 cursor-pointer ${
-                                                    isCurrent
-                                                        ? 'bg-red-500/10 border-red-500/40 shadow-lg shadow-red-500/10'
-                                                        : 'bg-zinc-900/60 border-white/5 hover:border-white/20 hover:bg-zinc-900'
-                                                }`}
-                                                onClick={() => handlePlayTrack(item)}
+                                                key={i}
+                                                className="rounded-xl overflow-hidden bg-zinc-900/40 border border-white/5 animate-pulse"
                                             >
-                                                {/* Thumbnail Container */}
-                                                <div className="relative aspect-video bg-zinc-800 overflow-hidden">
-                                                    <img
-                                                        src={item.thumbnail}
-                                                        alt={item.title}
-                                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                                    />
-                                                    <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                                        <div className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg transform scale-90 group-hover:scale-100 transition-transform">
-                                                            <Play className="w-6 h-6 fill-white ml-0.5" />
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Duration Badge */}
-                                                    <span className="absolute bottom-2 right-2 px-1.5 py-0.5 text-[11px] font-semibold bg-black/80 rounded text-zinc-200">
-                                                        {item.duration}
-                                                    </span>
-
-                                                    {/* Category / Genre Badge */}
-                                                    {item.badge && (
-                                                        <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-red-600/90 rounded text-white shadow">
-                                                            {item.badge}
-                                                        </span>
-                                                    )}
-                                                </div>
-
-                                                {/* Content Details */}
-                                                <div className="p-3.5 flex flex-col justify-between">
-                                                    <h3 className="font-semibold text-sm line-clamp-2 text-zinc-100 group-hover:text-white leading-snug">
-                                                        {item.title}
-                                                    </h3>
-                                                    <div className="mt-2 flex items-center justify-between text-xs text-zinc-400">
-                                                        <div>
-                                                            <p className="font-medium text-zinc-300 hover:underline">
-                                                                {item.channel}
-                                                            </p>
-                                                            <p className="text-[11px] text-zinc-500 mt-0.5">
-                                                                {item.views} • {item.published}
-                                                            </p>
-                                                        </div>
-                                                        <button
-                                                            onClick={(e) => {
-                                                                e.stopPropagation()
-                                                                toggleFavorite(item.id)
-                                                            }}
-                                                            className={`p-1.5 rounded-full hover:bg-white/10 transition-colors ${
-                                                                isFav ? 'text-red-500' : 'text-zinc-500 hover:text-white'
-                                                            }`}
-                                                            title={isFav ? 'Remove from favorites' : 'Add to favorites'}
-                                                        >
-                                                            <Heart className={`w-4 h-4 ${isFav ? 'fill-red-500' : ''}`} />
-                                                        </button>
-                                                    </div>
+                                                <div className="aspect-video bg-zinc-800" />
+                                                <div className="p-3.5 space-y-2">
+                                                    <div className="h-4 bg-zinc-800 rounded w-3/4" />
+                                                    <div className="h-3 bg-zinc-800 rounded w-1/2" />
                                                 </div>
                                             </div>
-                                        )
-                                    })}
-                                </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-5">
+                                        {feedItems.map((item) => {
+                                            const isCurrent = currentTrack.id === item.id
+                                            const isFav = favorites.includes(item.id)
+
+                                            return (
+                                                <div
+                                                    key={item.id}
+                                                    className={`group rounded-xl overflow-hidden border transition-all duration-200 cursor-pointer ${
+                                                        isCurrent
+                                                            ? 'bg-red-500/10 border-red-500/40 shadow-lg shadow-red-500/10'
+                                                            : 'bg-zinc-900/60 border-white/5 hover:border-white/20 hover:bg-zinc-900'
+                                                    }`}
+                                                    onClick={() => handlePlayTrack(item)}
+                                                >
+                                                    {/* Thumbnail Container */}
+                                                    <div className="relative aspect-video bg-zinc-800 overflow-hidden">
+                                                        <img
+                                                            src={item.thumbnail}
+                                                            alt={item.title}
+                                                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                                                            loading="lazy"
+                                                        />
+                                                        <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                                                            <div className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg transform scale-90 group-hover:scale-100 transition-transform">
+                                                                <Play className="w-6 h-6 fill-white ml-0.5" />
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Duration Badge */}
+                                                        <span className="absolute bottom-2 right-2 px-1.5 py-0.5 text-[11px] font-semibold bg-black/80 rounded text-zinc-200">
+                                                            {item.duration}
+                                                        </span>
+
+                                                        {/* Category / Genre Badge */}
+                                                        {item.badge && (
+                                                            <span className="absolute top-2 left-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-red-600/90 rounded text-white shadow">
+                                                                {item.badge}
+                                                            </span>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Content Details */}
+                                                    <div className="p-3.5 flex flex-col justify-between">
+                                                        <h3 className="font-semibold text-sm line-clamp-2 text-zinc-100 group-hover:text-white leading-snug">
+                                                            {item.title}
+                                                        </h3>
+                                                        <div className="mt-2 flex items-center justify-between text-xs text-zinc-400">
+                                                            <div className="min-w-0 pr-2">
+                                                                <p className="font-medium text-zinc-300 hover:underline truncate">
+                                                                    {item.channel}
+                                                                </p>
+                                                                <p className="text-[11px] text-zinc-500 mt-0.5">
+                                                                    {item.views} • {item.published}
+                                                                </p>
+                                                            </div>
+                                                            <button
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation()
+                                                                    toggleFavorite(item.id)
+                                                                }}
+                                                                className={`p-1.5 rounded-full hover:bg-white/10 transition-colors shrink-0 ${
+                                                                    isFav
+                                                                        ? 'text-red-500'
+                                                                        : 'text-zinc-500 hover:text-white'
+                                                                }`}
+                                                                title={isFav ? 'Remove from favorites' : 'Add to favorites'}
+                                                            >
+                                                                <Heart
+                                                                    className={`w-4 h-4 ${
+                                                                        isFav ? 'fill-red-500' : ''
+                                                                    }`}
+                                                                />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )}
@@ -529,7 +798,7 @@ export function WebApp() {
                     {/* Share Together Room View */}
                     {activeTab === 'share-together' && (
                         <div className="max-w-4xl mx-auto space-y-6">
-                            <div className="bg-gradient-to-r from-red-950/40 via-zinc-900 to-zinc-900 border border-red-500/20 rounded-2xl p-6">
+                            <div className="bg-zinc-900 border border-red-500/20 rounded-2xl p-6">
                                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                                     <div>
                                         <div className="flex items-center gap-2">
@@ -542,13 +811,20 @@ export function WebApp() {
                                     </div>
 
                                     {!isInRoom ? (
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2">
                                             <input
                                                 type="text"
-                                                placeholder="Enter room code (e.g. OT-7842)"
+                                                placeholder="Nickname"
+                                                value={roomNickname}
+                                                onChange={(e) => setRoomNickname(e.target.value)}
+                                                className="w-28 bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500"
+                                            />
+                                            <input
+                                                type="text"
+                                                placeholder="Room code (e.g. OT-7842)"
                                                 value={inputRoomCode}
                                                 onChange={(e) => setInputRoomCode(e.target.value.toUpperCase())}
-                                                className="bg-black/60 border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder-zinc-500 uppercase font-mono w-44"
+                                                className="bg-black/60 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500"
                                             />
                                             <Button
                                                 onClick={() => {
@@ -564,86 +840,65 @@ export function WebApp() {
                                             </Button>
                                             <Button
                                                 onClick={() => {
-                                                    const newCode = `OT-${Math.floor(1000 + Math.random() * 9000)}`
-                                                    setRoomCode(newCode)
+                                                    const code = `OT-${Math.floor(1000 + Math.random() * 9000)}`
+                                                    setRoomCode(code)
                                                     setIsInRoom(true)
                                                 }}
                                                 variant="secondary"
                                                 size="sm"
                                             >
-                                                Create Room
+                                                Create
                                             </Button>
                                         </div>
                                     ) : (
-                                        <div className="flex items-center gap-3">
-                                            <div className="bg-black/60 border border-red-500/30 px-3 py-1.5 rounded-xl font-mono text-sm text-red-400 font-bold">
-                                                Code: {roomCode}
+                                        <div className="flex items-center gap-2">
+                                            <div className="bg-black/40 border border-white/10 px-3.5 py-1.5 rounded-xl text-xs font-mono font-bold text-red-400">
+                                                ROOM: {roomCode}
                                             </div>
                                             <Button
                                                 onClick={() => setIsInRoom(false)}
-                                                variant="secondary"
+                                                variant="ghost"
                                                 size="sm"
+                                                className="text-red-400 hover:bg-red-500/10"
                                             >
-                                                Leave Room
+                                                Leave
                                             </Button>
                                         </div>
                                     )}
                                 </div>
                             </div>
 
-                            {/* Active Room Environment */}
                             {isInRoom ? (
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                    {/* Left: Synchronized Playback Control */}
+                                    {/* Left: Active Stream Card & Floating Reactions */}
                                     <div className="md:col-span-2 space-y-4">
-                                        <div className="bg-zinc-900 border border-white/10 rounded-2xl p-5 space-y-4">
-                                            <div className="flex items-center justify-between text-xs text-zinc-400">
-                                                <div className="flex items-center gap-2">
-                                                    <span>Nickname:</span>
-                                                    <input
-                                                        type="text"
-                                                        value={roomNickname}
-                                                        onChange={(e) => setRoomNickname(e.target.value)}
-                                                        className="bg-black/60 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-white w-28 focus:outline-none focus:border-red-500"
-                                                    />
-                                                </div>
-                                                <span className="text-xs text-emerald-400 font-mono font-medium flex items-center gap-1">
-                                                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                                                    Synced (±12ms)
-                                                </span>
-                                            </div>
-
-                                            <div className="flex items-center gap-4 bg-black/40 p-3 rounded-xl border border-white/5">
+                                        <div className="bg-zinc-900 border border-white/10 rounded-2xl p-5 relative overflow-hidden">
+                                            <div className="flex items-center gap-4">
                                                 <img
                                                     src={currentTrack.thumbnail}
                                                     alt={currentTrack.title}
-                                                    className="w-16 h-12 object-cover rounded-lg"
+                                                    className="w-24 h-16 object-cover rounded-xl shadow-md shrink-0"
                                                 />
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="font-semibold text-sm truncate">{currentTrack.title}</p>
-                                                    <p className="text-xs text-zinc-400">{currentTrack.channel}</p>
+                                                <div className="min-w-0">
+                                                    <span className="text-[10px] font-bold uppercase tracking-wider text-red-400 bg-red-500/10 px-2 py-0.5 rounded-full border border-red-500/20">
+                                                        Synchronized Jam
+                                                    </span>
+                                                    <h3 className="font-bold text-base text-white truncate mt-1">
+                                                        {currentTrack.title}
+                                                    </h3>
+                                                    <p className="text-xs text-zinc-400 truncate">{currentTrack.channel}</p>
                                                 </div>
-                                                <button
-                                                    onClick={() => setIsPlaying(!isPlaying)}
-                                                    className="p-3 bg-red-600 rounded-full text-white hover:bg-red-500 transition-colors"
-                                                >
-                                                    {isPlaying ? (
-                                                        <Pause className="w-5 h-5 fill-white" />
-                                                    ) : (
-                                                        <Play className="w-5 h-5 fill-white ml-0.5" />
-                                                    )}
-                                                </button>
                                             </div>
 
                                             {/* Reaction Trigger Bar */}
-                                            <div className="flex items-center justify-between border-t border-white/10 pt-4">
-                                                <span className="text-xs text-zinc-400 font-medium">Send Live Reaction:</span>
+                                            <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between">
+                                                <span className="text-xs text-zinc-400">Broadcast Emoji:</span>
                                                 <div className="flex items-center gap-2">
-                                                    {['❤️', '🔥', '👏', '🚀', '😂', '🎉'].map((emoji) => (
+                                                    {['🔥', '❤️', '👏', '🎉', '⚡', '🎧'].map((emoji) => (
                                                         <button
                                                             key={emoji}
                                                             onClick={() => sendReaction(emoji)}
-                                                            className="w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 text-lg flex items-center justify-center transform hover:scale-125 transition-transform"
+                                                            className="text-lg hover:scale-125 transition-transform p-1.5 rounded-lg hover:bg-white/5 active:scale-95"
                                                         >
                                                             {emoji}
                                                         </button>
@@ -721,7 +976,7 @@ export function WebApp() {
                                     <Users className="w-12 h-12 text-zinc-600 mx-auto" />
                                     <h3 className="text-lg font-bold">You are not in a room yet</h3>
                                     <p className="text-xs text-zinc-400 max-w-md mx-auto">
-                                        Enter an active room code shared by your friend from their OpenTube Android phone, desktop app, or click Create Room to start your own party!
+                                        Enter an active room code shared by your friend from their OpenTube Android phone, desktop app, or click Create to start your own party!
                                     </p>
                                 </div>
                             )}
@@ -740,8 +995,9 @@ export function WebApp() {
 
                                 {favorites.length > 0 ? (
                                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                                        {SAMPLE_FEED_ITEMS.filter((item) => favorites.includes(item.id)).map(
-                                            (item) => (
+                                        {feedItems
+                                            .filter((item) => favorites.includes(item.id))
+                                            .map((item) => (
                                                 <div
                                                     key={item.id}
                                                     onClick={() => handlePlayTrack(item)}
@@ -750,27 +1006,28 @@ export function WebApp() {
                                                     <img
                                                         src={item.thumbnail}
                                                         alt={item.title}
-                                                        className="w-16 h-12 object-cover rounded-lg shrink-0"
+                                                        className="w-14 h-10 object-cover rounded-lg shrink-0"
                                                     />
-                                                    <div className="flex-1 min-w-0">
-                                                        <p className="font-semibold text-xs truncate">{item.title}</p>
-                                                        <p className="text-[11px] text-zinc-400">{item.channel}</p>
+                                                    <div className="min-w-0">
+                                                        <p className="font-medium text-xs truncate text-zinc-200">
+                                                            {item.title}
+                                                        </p>
+                                                        <p className="text-[11px] text-zinc-500">{item.channel}</p>
                                                     </div>
                                                 </div>
-                                            )
-                                        )}
+                                            ))}
                                     </div>
                                 ) : (
-                                    <p className="text-xs text-zinc-500">No favorites starred yet. Click the heart icon on any track to save it here.</p>
+                                    <p className="text-xs text-zinc-500">Your starred favorites will appear here.</p>
                                 )}
                             </div>
 
-                            {/* Watch History Section */}
+                            {/* History Section */}
                             <div>
                                 <div className="flex items-center justify-between mb-4">
                                     <h2 className="text-lg font-bold flex items-center gap-2">
-                                        <Bookmark className="w-5 h-5 text-zinc-400" />
-                                        <span>Watch History ({history.length})</span>
+                                        <Sparkles className="w-5 h-5 text-zinc-400" />
+                                        <span>Playback History ({history.length})</span>
                                     </h2>
                                     {history.length > 0 && (
                                         <button
@@ -781,18 +1038,18 @@ export function WebApp() {
                                             className="text-xs text-zinc-500 hover:text-red-400 flex items-center gap-1 transition-colors"
                                         >
                                             <Trash2 className="w-3.5 h-3.5" />
-                                            <span>Clear History</span>
+                                            <span>Clear</span>
                                         </button>
                                     )}
                                 </div>
 
                                 {history.length > 0 ? (
                                     <div className="space-y-2">
-                                        {history.map((item, idx) => (
+                                        {history.map((item) => (
                                             <div
-                                                key={`${item.id}-${idx}`}
+                                                key={item.id}
                                                 onClick={() => handlePlayTrack(item)}
-                                                className="flex items-center justify-between p-3 bg-zinc-900/40 border border-white/5 rounded-xl hover:bg-zinc-900 cursor-pointer transition-colors"
+                                                className="flex items-center justify-between p-3 bg-zinc-900/40 hover:bg-zinc-900 border border-white/5 rounded-xl cursor-pointer transition-colors"
                                             >
                                                 <div className="flex items-center gap-3 min-w-0">
                                                     <img
@@ -814,7 +1071,9 @@ export function WebApp() {
                                         ))}
                                     </div>
                                 ) : (
-                                    <p className="text-xs text-zinc-500">Your local watch history will populate as you play songs and videos.</p>
+                                    <p className="text-xs text-zinc-500">
+                                        Your local watch history will populate as you play songs and videos.
+                                    </p>
                                 )}
                             </div>
                         </div>
@@ -845,17 +1104,24 @@ export function WebApp() {
                         </div>
 
                         <div ref={lyricsContainerRef} className="flex-1 overflow-y-auto space-y-5 py-6">
-                            {lyricsForCurrent.length > 0 ? (
-                                lyricsForCurrent.map((line, idx) => {
+                            {isLoadingLyrics ? (
+                                <div className="flex flex-col items-center justify-center py-20 text-zinc-500 text-xs space-y-3">
+                                    <Loader2 className="w-6 h-6 animate-spin text-red-500" />
+                                    <p>Fetching synchronized lyrics from LRCLIB...</p>
+                                </div>
+                            ) : lyrics.length > 0 ? (
+                                lyrics.map((line, idx) => {
                                     const isActive =
                                         currentTime >= line.time &&
-                                        (idx === lyricsForCurrent.length - 1 ||
-                                            currentTime < lyricsForCurrent[idx + 1].time)
+                                        (idx === lyrics.length - 1 || currentTime < lyrics[idx + 1].time)
 
                                     return (
                                         <p
                                             key={idx}
-                                            onClick={() => setCurrentTime(line.time)}
+                                            onClick={() => {
+                                                setCurrentTime(line.time)
+                                                bridgeRef.current?.seekTo(line.time, true)
+                                            }}
                                             className={`text-base font-semibold transition-all duration-300 cursor-pointer ${
                                                 isActive
                                                     ? 'text-red-400 scale-105 transform translate-x-1 font-bold'
@@ -870,7 +1136,82 @@ export function WebApp() {
                                 <div className="text-center py-20 text-zinc-500 text-xs space-y-2">
                                     <p>No timed lyrics available for this song.</p>
                                     <p className="text-[11px] text-zinc-600">
-                                        Lyrics auto-sync for popular YouTube Music tracks.
+                                        Lyrics auto-sync for popular YouTube Music tracks via LRCLIB.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Up Next Queue Slide-over Drawer */}
+            <AnimatePresence>
+                {showQueue && (
+                    <motion.div
+                        initial={{ opacity: 0, x: 300 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 300 }}
+                        className="fixed right-0 top-16 bottom-24 w-80 md:w-96 bg-[#0f0f14]/95 backdrop-blur-xl border-l border-white/10 p-6 z-40 flex flex-col shadow-2xl"
+                    >
+                        <div className="flex items-center justify-between pb-4 border-b border-white/10">
+                            <div className="flex items-center gap-2">
+                                <ListMusic className="w-4 h-4 text-red-500" />
+                                <h3 className="font-bold text-sm uppercase tracking-wider">Up Next ({queue.length})</h3>
+                            </div>
+                            <div className="flex items-center gap-3">
+                                {queue.length > 0 && (
+                                    <button
+                                        onClick={() => setQueue([])}
+                                        className="text-xs text-zinc-500 hover:text-red-400"
+                                    >
+                                        Clear
+                                    </button>
+                                )}
+                                <button
+                                    onClick={() => setShowQueue(false)}
+                                    className="text-xs text-zinc-400 hover:text-white"
+                                >
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto space-y-3 py-4">
+                            {queue.length > 0 ? (
+                                queue.map((item, idx) => (
+                                    <div
+                                        key={item.id + idx}
+                                        onClick={() => {
+                                            const newQueue = queue.filter((_, qIdx) => qIdx !== idx)
+                                            setQueue(newQueue)
+                                            handlePlayTrack(item)
+                                        }}
+                                        className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-900/60 hover:bg-zinc-800 border border-white/5 cursor-pointer transition-colors"
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <img
+                                                src={item.thumbnail}
+                                                alt={item.title}
+                                                className="w-12 h-8 object-cover rounded-md shrink-0"
+                                            />
+                                            <div className="min-w-0">
+                                                <p className="text-xs font-semibold truncate text-white">
+                                                    {item.title}
+                                                </p>
+                                                <p className="text-[11px] text-zinc-400 truncate">{item.channel}</p>
+                                            </div>
+                                        </div>
+                                        <span className="text-[11px] text-zinc-500 font-mono ml-2 shrink-0">
+                                            {item.duration}
+                                        </span>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="text-center py-20 text-zinc-500 text-xs space-y-2">
+                                    <p>Queue is empty.</p>
+                                    <p className="text-[11px] text-zinc-600">
+                                        OpenTube will automatically pick related tracks when the current song ends.
                                     </p>
                                 </div>
                             )}
@@ -898,15 +1239,22 @@ export function WebApp() {
             {/* Bottom Docked Global Player Bar */}
             <footer className="fixed bottom-0 left-0 right-0 h-24 bg-[#0d0d12]/95 backdrop-blur-xl border-t border-white/10 px-4 md:px-6 flex items-center justify-between z-50">
                 {/* Left: Track Information */}
-                <div className="flex items-center gap-3.5 w-1/4 min-w-[180px]">
-                    <div className="relative group cursor-pointer" onClick={() => setShowTheater(!showTheater)}>
+                <div className="flex items-center gap-3.5 w-1/4 min-w-0">
+                    <div
+                        className="relative group shrink-0 cursor-pointer"
+                        onClick={() => setShowTheater(!showTheater)}
+                    >
                         <img
                             src={currentTrack.thumbnail}
                             alt={currentTrack.title}
-                            className="w-14 h-14 object-cover rounded-xl border border-white/10"
+                            className="w-12 h-12 md:w-14 md:h-14 rounded-xl object-cover shadow-md group-hover:opacity-80 transition-opacity"
                         />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center rounded-xl transition-opacity">
-                            <Maximize2 className="w-4 h-4 text-white" />
+                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 rounded-xl">
+                            {showTheater ? (
+                                <Minimize2 className="w-5 h-5 text-white" />
+                            ) : (
+                                <Maximize2 className="w-5 h-5 text-white" />
+                            )}
                         </div>
                     </div>
                     <div className="min-w-0">
@@ -928,16 +1276,29 @@ export function WebApp() {
                 {/* Center: Controls & Scrubber */}
                 <div className="flex flex-col items-center gap-1.5 w-2/4 max-w-xl">
                     <div className="flex items-center gap-4">
+                        {/* Shuffle button */}
                         <button
-                            onClick={() => setCurrentTime(Math.max(0, currentTime - 10))}
+                            onClick={() => setIsShuffle(!isShuffle)}
+                            className={`p-1.5 rounded-lg text-xs transition-colors ${
+                                isShuffle ? 'text-red-500' : 'text-zinc-500 hover:text-white'
+                            }`}
+                            title="Shuffle Feed"
+                        >
+                            <Shuffle className="w-4 h-4" />
+                        </button>
+
+                        {/* Skip Back */}
+                        <button
+                            onClick={handlePlayPrev}
                             className="text-zinc-400 hover:text-white transition-colors"
-                            title="Back 10s"
+                            title="Previous / Restart Track"
                         >
                             <SkipBack className="w-4 h-4" />
                         </button>
 
+                        {/* Play / Pause Toggle */}
                         <button
-                            onClick={() => setIsPlaying(!isPlaying)}
+                            onClick={handleTogglePlay}
                             className="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform"
                         >
                             {isPlaying ? (
@@ -947,12 +1308,32 @@ export function WebApp() {
                             )}
                         </button>
 
+                        {/* Skip Forward */}
                         <button
-                            onClick={() => setCurrentTime(Math.min(duration, currentTime + 10))}
+                            onClick={handlePlayNext}
                             className="text-zinc-400 hover:text-white transition-colors"
-                            title="Forward 10s"
+                            title="Next Track"
                         >
                             <SkipForward className="w-4 h-4" />
+                        </button>
+
+                        {/* Repeat Mode */}
+                        <button
+                            onClick={() => {
+                                const modes: RepeatMode[] = ['off', 'all', 'one']
+                                const nextIdx = (modes.indexOf(repeatMode) + 1) % modes.length
+                                setRepeatMode(modes[nextIdx])
+                            }}
+                            className={`p-1.5 rounded-lg text-xs transition-colors ${
+                                repeatMode !== 'off' ? 'text-red-500' : 'text-zinc-500 hover:text-white'
+                            }`}
+                            title={`Repeat: ${repeatMode}`}
+                        >
+                            {repeatMode === 'one' ? (
+                                <Repeat1 className="w-4 h-4" />
+                            ) : (
+                                <Repeat className="w-4 h-4" />
+                            )}
                         </button>
                     </div>
 
@@ -964,16 +1345,14 @@ export function WebApp() {
                             min={0}
                             max={duration || 100}
                             value={currentTime}
-                            onChange={(e) => setCurrentTime(Number(e.target.value))}
+                            onChange={(e) => handleScrubChange(Number(e.target.value))}
+                            onMouseUp={(e) => handleScrubCommit(Number((e.target as HTMLInputElement).value))}
+                            onTouchEnd={(e) => handleScrubCommit(Number((e.target as HTMLInputElement).value))}
                             className="w-full h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-red-500"
                         />
                         <span>{formatSeconds(duration)}</span>
                         <button
-                            onClick={() => {
-                                const rates = [0.75, 1, 1.25, 1.5, 2]
-                                const nextIdx = (rates.indexOf(playbackRate) + 1) % rates.length
-                                setPlaybackRate(rates[nextIdx])
-                            }}
+                            onClick={handleCyclePlaybackRate}
                             className="px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-[10px] text-zinc-300"
                             title="Playback Speed"
                         >
@@ -984,6 +1363,24 @@ export function WebApp() {
 
                 {/* Right: Audio Volume & Secondary Controls */}
                 <div className="flex items-center justify-end gap-3 w-1/4">
+                    {/* Up Next Queue */}
+                    <button
+                        onClick={() => setShowQueue(!showQueue)}
+                        className={`p-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                            showQueue
+                                ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                                : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                        }`}
+                        title="Toggle Queue"
+                    >
+                        <ListMusic className="w-4 h-4" />
+                        {queue.length > 0 && (
+                            <span className="hidden xl:inline text-[10px] bg-red-500/30 px-1 rounded font-bold">
+                                {queue.length}
+                            </span>
+                        )}
+                    </button>
+
                     {/* Synced Lyrics Toggle */}
                     <button
                         onClick={() => setShowLyrics(!showLyrics)}
@@ -1024,18 +1421,9 @@ export function WebApp() {
                                 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
                                 : 'text-zinc-400 hover:bg-white/10 hover:text-white'
                         }`}
-                        title="Audio Settings (Silence Skip & Normalization)"
+                        title="Audio Settings"
                     >
                         <Sliders className="w-4 h-4" />
-                    </button>
-
-                    {/* Connect TV / Room QR */}
-                    <button
-                        onClick={() => setShowConnectModal(true)}
-                        className="p-2 rounded-xl text-xs font-semibold text-zinc-400 hover:bg-white/10 hover:text-white transition-colors"
-                        title="Connect TV / Share QR"
-                    >
-                        <Tv className="w-4 h-4" />
                     </button>
 
                     {/* Theater Video View Toggle */}
@@ -1046,7 +1434,7 @@ export function WebApp() {
                                 ? 'bg-red-500/20 text-red-400 border border-red-500/30'
                                 : 'text-zinc-400 hover:bg-white/10 hover:text-white'
                         }`}
-                        title="Toggle Video Stage"
+                        title={showTheater ? 'Dock Video Stage' : 'Expand Video Stage'}
                     >
                         <Maximize2 className="w-4 h-4" />
                     </button>
@@ -1054,7 +1442,7 @@ export function WebApp() {
                     {/* Volume Slider */}
                     <div className="hidden md:flex items-center gap-2">
                         <button
-                            onClick={() => setIsMuted(!isMuted)}
+                            onClick={handleToggleMute}
                             className="text-zinc-400 hover:text-white"
                         >
                             {isMuted || volume === 0 ? (
@@ -1068,10 +1456,7 @@ export function WebApp() {
                             min={0}
                             max={100}
                             value={isMuted ? 0 : volume}
-                            onChange={(e) => {
-                                setVolume(Number(e.target.value))
-                                setIsMuted(false)
-                            }}
+                            onChange={(e) => handleVolumeChange(Number(e.target.value))}
                             className="w-20 h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-red-500"
                         />
                     </div>
@@ -1176,7 +1561,7 @@ export function WebApp() {
                                     </div>
                                     <div>
                                         <h3 className="font-semibold text-white text-base">Audio & Acoustics</h3>
-                                        <p className="text-xs text-zinc-400">OpenTube DSP Sound Enhancement</p>
+                                        <p className="text-xs text-zinc-400">OpenTube Sound Enhancement</p>
                                     </div>
                                 </div>
                                 <button

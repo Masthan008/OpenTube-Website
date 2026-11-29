@@ -1,0 +1,273 @@
+// Global declaration for YouTube IFrame API
+declare global {
+    interface Window {
+        YT: any
+        onYouTubeIframeAPIReady: (() => void) | undefined
+    }
+}
+
+export type PlayerStateString = 'unstarted' | 'ended' | 'playing' | 'paused' | 'buffering' | 'cued'
+
+export interface YouTubePlayerCallbacks {
+    onReady?: () => void
+    onStateChange?: (state: PlayerStateString) => void
+    onProgress?: (currentTime: number, duration: number) => void
+    onError?: (code: number) => void
+}
+
+let apiPromise: Promise<any> | null = null
+
+/**
+ * Loads the YouTube IFrame API script once and resolves when window.YT is ready.
+ */
+export function loadYouTubeIframeAPI(): Promise<any> {
+    if (typeof window === 'undefined') {
+        return Promise.reject(new Error('Window not available'))
+    }
+
+    if (window.YT && window.YT.Player) {
+        return Promise.resolve(window.YT)
+    }
+
+    if (apiPromise) {
+        return apiPromise
+    }
+
+    apiPromise = new Promise((resolve, reject) => {
+        const existingScript = document.getElementById('opentube-yt-iframe-api')
+        if (!existingScript) {
+            const script = document.createElement('script')
+            script.id = 'opentube-yt-iframe-api'
+            script.src = 'https://www.youtube.com/iframe_api'
+            script.async = true
+            script.onerror = () => reject(new Error('Failed to load YouTube IFrame API'))
+            document.head.appendChild(script)
+        }
+
+        const previousCallback = window.onYouTubeIframeAPIReady
+        window.onYouTubeIframeAPIReady = () => {
+            if (previousCallback) previousCallback()
+            resolve(window.YT)
+        }
+
+        // Check if YT became available while setting up
+        if (window.YT && window.YT.Player) {
+            resolve(window.YT)
+        }
+    })
+
+    return apiPromise
+}
+
+export class YouTubePlayerBridge {
+    private player: any = null
+    private isReady = false
+    private progressInterval: any = null
+    private callbacks: YouTubePlayerCallbacks = {}
+    private currentVideoId: string | null = null
+    private pendingPlay = false
+
+    constructor(callbacks: YouTubePlayerCallbacks = {}) {
+        this.callbacks = callbacks
+    }
+
+    public async mount(containerId: string, initialVideoId: string): Promise<void> {
+        this.currentVideoId = initialVideoId
+        const YT = await loadYouTubeIframeAPI()
+
+        return new Promise((resolve) => {
+            if (this.player) {
+                try {
+                    this.player.destroy()
+                } catch {
+                    // Ignore destroy error
+                }
+            }
+
+            this.player = new YT.Player(containerId, {
+                videoId: initialVideoId,
+                playerVars: {
+                    autoplay: 1,
+                    controls: 0, // Custom OpenTube M3 controls
+                    disablekb: 1,
+                    enablejsapi: 1,
+                    fs: 0,
+                    iv_load_policy: 3,
+                    modestbranding: 1,
+                    playsinline: 1,
+                    rel: 0,
+                    origin: window.location.origin,
+                },
+                events: {
+                    onReady: (event: any) => {
+                        this.isReady = true
+                        this.callbacks.onReady?.()
+                        this.startProgressPolling()
+                        if (this.pendingPlay) {
+                            this.pendingPlay = false
+                            event.target.playVideo()
+                        }
+                        resolve()
+                    },
+                    onStateChange: (event: any) => {
+                        const stateStr = this.mapPlayerState(event.data)
+                        this.callbacks.onStateChange?.(stateStr)
+                    },
+                    onError: (event: any) => {
+                        this.callbacks.onError?.(event.data)
+                    },
+                },
+            })
+        })
+    }
+
+    private mapPlayerState(stateNum: number): PlayerStateString {
+        switch (stateNum) {
+            case 0:
+                return 'ended'
+            case 1:
+                return 'playing'
+            case 2:
+                return 'paused'
+            case 3:
+                return 'buffering'
+            case 5:
+                return 'cued'
+            default:
+                return 'unstarted'
+        }
+    }
+
+    private startProgressPolling() {
+        if (this.progressInterval) {
+            clearInterval(this.progressInterval)
+        }
+        this.progressInterval = setInterval(() => {
+            if (!this.player || !this.isReady) return
+            try {
+                const currentTime = this.player.getCurrentTime?.() || 0
+                const duration = this.player.getDuration?.() || 0
+                this.callbacks.onProgress?.(currentTime, duration)
+            } catch {
+                // Ignore transient polling error
+            }
+        }, 250)
+    }
+
+    public loadVideo(videoId: string, autoPlay = true): void {
+        this.currentVideoId = videoId
+        if (!this.player || !this.isReady) {
+            this.pendingPlay = autoPlay
+            return
+        }
+        try {
+            if (autoPlay) {
+                this.player.loadVideoById(videoId)
+            } else {
+                this.player.cueVideoById(videoId)
+            }
+        } catch {
+            this.pendingPlay = autoPlay
+        }
+    }
+
+    public play(): void {
+        if (!this.player || !this.isReady) {
+            this.pendingPlay = true
+            return
+        }
+        try {
+            this.player.playVideo()
+        } catch {
+            this.pendingPlay = true
+        }
+    }
+
+    public pause(): void {
+        this.pendingPlay = false
+        if (!this.player || !this.isReady) return
+        try {
+            this.player.pauseVideo()
+        } catch {
+            // Ignore
+        }
+    }
+
+    public seekTo(seconds: number, allowSeekAhead = true): void {
+        if (!this.player || !this.isReady) return
+        try {
+            this.player.seekTo(seconds, allowSeekAhead)
+        } catch {
+            // Ignore
+        }
+    }
+
+    public setVolume(volume: number): void {
+        if (!this.player || !this.isReady) return
+        try {
+            this.player.setVolume(Math.max(0, Math.min(100, volume)))
+        } catch {
+            // Ignore
+        }
+    }
+
+    public setMuted(muted: boolean): void {
+        if (!this.player || !this.isReady) return
+        try {
+            if (muted) {
+                this.player.mute()
+            } else {
+                this.player.unMute()
+            }
+        } catch {
+            // Ignore
+        }
+    }
+
+    public setPlaybackRate(rate: number): void {
+        if (!this.player || !this.isReady) return
+        try {
+            this.player.setPlaybackRate(rate)
+        } catch {
+            // Ignore
+        }
+    }
+
+    public getCurrentVideoId(): string | null {
+        return this.currentVideoId
+    }
+
+    public getCurrentTime(): number {
+        if (!this.player || !this.isReady) return 0
+        try {
+            return this.player.getCurrentTime() || 0
+        } catch {
+            return 0
+        }
+    }
+
+    public getDuration(): number {
+        if (!this.player || !this.isReady) return 0
+        try {
+            return this.player.getDuration() || 0
+        } catch {
+            return 0
+        }
+    }
+
+    public destroy(): void {
+        if (this.progressInterval) {
+            clearInterval(this.progressInterval)
+            this.progressInterval = null
+        }
+        if (this.player) {
+            try {
+                this.player.destroy()
+            } catch {
+                // Ignore
+            }
+            this.player = null
+        }
+        this.isReady = false
+    }
+}
