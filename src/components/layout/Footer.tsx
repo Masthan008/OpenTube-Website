@@ -117,7 +117,7 @@ export function Footer() {
                                 size="sm"
                                 icon={<ArrowRight className="w-4 h-4" />}
                             >
-                                Download OpenTube v3.1.0
+                                Download OpenTube v3.2.1
                             </Button>
                         </div>
                     </div>
