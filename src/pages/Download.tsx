@@ -88,42 +88,42 @@ function SectionHeader({ kicker, title, children }: { kicker: string; title: str
 
 const fallbackDownloads: Downloads = {
     android: {
-        version: '3.2.1',
-        published: '2026-11-30T18:00:00Z',
-        release_url: 'https://github.com/Masthan008/OpenTube/releases/tag/v3.2.1',
+        version: '3.2.2',
+        published: '2026-12-01T00:00:00Z',
+        release_url: 'https://github.com/Masthan008/OpenTube/releases/tag/v3.2.2',
         checksums_url: null,
         assets: [
             {
                 name: 'app-github-universal-release.apk',
-                url: 'https://github.com/Masthan008/OpenTube/releases/download/v3.2.1/app-github-universal-release.apk',
+                url: 'https://github.com/Masthan008/OpenTube/releases/download/v3.2.2/app-github-universal-release.apk',
                 size: 36268192,
                 flavor: 'github',
                 abi: 'universal'
             },
             {
                 name: 'app-github-arm64-v8a-release.apk',
-                url: 'https://github.com/Masthan008/OpenTube/releases/download/v3.2.1/app-github-arm64-v8a-release.apk',
+                url: 'https://github.com/Masthan008/OpenTube/releases/download/v3.2.2/app-github-arm64-v8a-release.apk',
                 size: 28107689,
                 flavor: 'github',
                 abi: 'arm64-v8a'
             },
             {
                 name: 'app-github-armeabi-v7a-release.apk',
-                url: 'https://github.com/Masthan008/OpenTube/releases/download/v3.2.1/app-github-armeabi-v7a-release.apk',
+                url: 'https://github.com/Masthan008/OpenTube/releases/download/v3.2.2/app-github-armeabi-v7a-release.apk',
                 size: 27090455,
                 flavor: 'github',
                 abi: 'armeabi-v7a'
             },
             {
                 name: 'app-foss-universal-release.apk',
-                url: 'https://github.com/Masthan008/OpenTube/releases/download/v3.2.1/app-foss-universal-release.apk',
+                url: 'https://github.com/Masthan008/OpenTube/releases/download/v3.2.2/app-foss-universal-release.apk',
                 size: 36200000,
                 flavor: 'foss',
                 abi: 'universal'
             },
             {
                 name: 'app-foss-arm64-v8a-release.apk',
-                url: 'https://github.com/Masthan008/OpenTube/releases/download/v3.2.1/app-foss-arm64-v8a-release.apk',
+                url: 'https://github.com/Masthan008/OpenTube/releases/download/v3.2.2/app-foss-arm64-v8a-release.apk',
                 size: 28100000,
                 flavor: 'foss',
                 abi: 'arm64-v8a'
@@ -238,7 +238,7 @@ export function Download() {
                                 <p className="text-sm text-text-secondary pt-2">
                                     <a href={android.release_url} target="_blank" rel="noopener noreferrer" className={linkClass}>View full release on GitHub</a>
                                     {' · '}
-                                    <Link to="/changelog" className={linkClass}>Read what&apos;s new in v3.2.1</Link>
+                                    <Link to="/changelog" className={linkClass}>Read what&apos;s new in v3.2.2</Link>
                                 </p>
                             </div>
                         </section>

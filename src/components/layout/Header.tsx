@@ -54,7 +54,7 @@ function useNavGroups(): NavGroup[] {
                     meta: stats ? `${formatCompact(stats.stars)} stars` : undefined,
                 },
                 { label: 'About OpenTube', description: 'Why OpenTube exists and who maintains it.', href: '/about' },
-                { label: 'Releases & Changelog', description: 'Explore notes and improvements in v3.2.1.', href: '/changelog' },
+                { label: 'Releases & Changelog', description: 'Explore notes and improvements in v3.2.2.', href: '/changelog' },
             ],
         },
     ]

@@ -33,7 +33,7 @@ export function FinalCTA() {
                                 icon={<Download className="w-5 h-5" />}
                                 iconPosition="left"
                             >
-                                Download OpenTube v3.2.1
+                                Download OpenTube v3.2.2
                             </Button>
 
                             <Button

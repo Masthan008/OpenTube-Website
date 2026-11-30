@@ -71,8 +71,9 @@ export class YouTubePlayerBridge {
         this.callbacks = callbacks
     }
 
-    public async mount(containerId: string, initialVideoId: string): Promise<void> {
+    public async mount(containerId: string, initialVideoId: string, autoPlay = false): Promise<void> {
         this.currentVideoId = initialVideoId
+        this.pendingPlay = autoPlay
         const YT = await loadYouTubeIframeAPI()
 
         return new Promise((resolve) => {
@@ -88,7 +89,7 @@ export class YouTubePlayerBridge {
                 videoId: initialVideoId,
                 host: 'https://www.youtube-nocookie.com',
                 playerVars: {
-                    autoplay: 1,
+                    autoplay: autoPlay ? 1 : 0,
                     controls: 0, // Clean OpenTube transport controls
                     enablejsapi: 1,
                     fs: 0,
@@ -219,7 +220,11 @@ export class YouTubePlayerBridge {
     public setVolume(volume: number): void {
         if (!this.player || !this.isReady) return
         try {
-            this.player.setVolume(Math.max(0, Math.min(100, volume)))
+            const clamped = Math.max(0, Math.min(100, Math.round(volume)))
+            if (clamped > 0 && typeof this.player.unMute === 'function') {
+                this.player.unMute()
+            }
+            this.player.setVolume(clamped)
         } catch {
             // Ignore
         }
@@ -229,9 +234,9 @@ export class YouTubePlayerBridge {
         if (!this.player || !this.isReady) return
         try {
             if (muted) {
-                this.player.mute()
+                if (typeof this.player.mute === 'function') this.player.mute()
             } else {
-                this.player.unMute()
+                if (typeof this.player.unMute === 'function') this.player.unMute()
             }
         } catch {
             // Ignore

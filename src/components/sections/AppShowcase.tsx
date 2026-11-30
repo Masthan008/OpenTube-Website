@@ -57,7 +57,7 @@ export function AppShowcase() {
                 </FadeIn>
             </div>
 
-            <StripLabel title="Android &middot; Phone &amp; Tablet" note="v3.2.1 Stable" />
+            <StripLabel title="Android &middot; Phone &amp; Tablet" note="v3.2.2 Stable" />
             <div className="marquee w-full mb-14 md:mb-16">
                 <div className="marquee-track flex w-max gap-6 md:gap-8">
                     {[...mobileScreens, ...mobileScreens].map((screen, i) => (

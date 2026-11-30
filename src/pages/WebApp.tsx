@@ -6,9 +6,13 @@ import {
     Pause,
     SkipBack,
     SkipForward,
+    Volume,
+    Volume1,
     Volume2,
     VolumeX,
+    Maximize,
     Maximize2,
+    Minimize,
     Minimize2,
     Search,
     Compass,
@@ -76,6 +80,8 @@ export function WebApp() {
     const [playbackRate, setPlaybackRate] = useState(1)
     const [showLyrics, setShowLyrics] = useState(false)
     const [showTheater, setShowTheater] = useState(false)
+    const [isFullscreen, setIsFullscreen] = useState(false)
+    const videoContainerRef = useRef<HTMLDivElement>(null)
     const [showQueue, setShowQueue] = useState(false)
     const [repeatMode, setRepeatMode] = useState<RepeatMode>('off')
     const [isShuffle, setIsShuffle] = useState(false)
@@ -223,7 +229,7 @@ export function WebApp() {
         })
 
         bridgeRef.current = bridge
-        bridge.mount('opentube-yt-iframe', currentTrack.id)
+        bridge.mount('opentube-yt-iframe', currentTrack.id, false)
 
         return () => {
             bridge.destroy()
@@ -370,6 +376,63 @@ export function WebApp() {
         setIsMuted(nextMuted)
         bridgeRef.current?.setMuted(nextMuted)
     }
+
+    // Fullscreen Toggle
+    const handleToggleFullscreen = useCallback(() => {
+        const el = videoContainerRef.current
+        if (!el) return
+        if (!document.fullscreenElement) {
+            el.requestFullscreen?.().then(() => setIsFullscreen(true)).catch(() => {})
+        } else {
+            document.exitFullscreen?.().then(() => setIsFullscreen(false)).catch(() => {})
+        }
+    }, [])
+
+    useEffect(() => {
+        const onFullscreenChange = () => {
+            setIsFullscreen(Boolean(document.fullscreenElement))
+        }
+        document.addEventListener('fullscreenchange', onFullscreenChange)
+        return () => document.removeEventListener('fullscreenchange', onFullscreenChange)
+    }, [])
+
+    // Global keyboard shortcuts (Space: play/pause, F: fullscreen, M: mute, Arrows: seek/volume)
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            const target = e.target as HTMLElement
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+                return
+            }
+            if (e.code === 'Space') {
+                e.preventDefault()
+                handleTogglePlay()
+            } else if (e.code === 'KeyF') {
+                e.preventDefault()
+                handleToggleFullscreen()
+            } else if (e.code === 'KeyM') {
+                e.preventDefault()
+                handleToggleMute()
+            } else if (e.code === 'ArrowUp') {
+                e.preventDefault()
+                handleVolumeChange(Math.min(100, volume + 5))
+            } else if (e.code === 'ArrowDown') {
+                e.preventDefault()
+                handleVolumeChange(Math.max(0, volume - 5))
+            } else if (e.code === 'ArrowLeft') {
+                e.preventDefault()
+                const newT = Math.max(0, currentTime - 5)
+                setCurrentTime(newT)
+                bridgeRef.current?.seekTo(newT, true)
+            } else if (e.code === 'ArrowRight') {
+                e.preventDefault()
+                const newT = Math.min(duration, currentTime + 5)
+                setCurrentTime(newT)
+                bridgeRef.current?.seekTo(newT, true)
+            }
+        }
+        window.addEventListener('keydown', onKeyDown)
+        return () => window.removeEventListener('keydown', onKeyDown)
+    }, [handleToggleFullscreen, handleTogglePlay, isPlaying, volume, currentTime, duration, isMuted])
 
     // Playback rate cycle
     const handleCyclePlaybackRate = () => {
@@ -684,25 +747,9 @@ export function WebApp() {
                         </div>
                     )}
 
-                    {/* Theater Video Stage (When Expanded) */}
-                    {showTheater && (
-                        <div className="max-w-7xl mx-auto mb-6">
-                            <div className="bg-black rounded-2xl overflow-hidden border border-white/10 shadow-2xl relative aspect-video w-full max-h-[540px]">
-                                <div className="absolute top-3 right-3 z-30 flex items-center gap-2 bg-black/60 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-white/10">
-                                    <span className="text-xs text-zinc-300 font-medium hidden sm:inline px-1">
-                                        Theater Mode
-                                    </span>
-                                    <button
-                                        onClick={() => setShowTheater(false)}
-                                        className="p-1 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 transition-colors"
-                                        title="Dock to Floating Mini Player"
-                                    >
-                                        <Minimize2 className="w-4 h-4" />
-                                    </button>
-                                </div>
-                                <div id="opentube-yt-iframe" className="w-full h-full" />
-                            </div>
-                        </div>
+                    {/* Theater Video Stage Spacer (When Theater is Expanded) */}
+                    {showTheater && !isFullscreen && (
+                        <div className="max-w-5xl mx-auto mb-6 aspect-video max-h-[540px] pointer-events-none" />
                     )}
 
                     {/* Home / Music Hub View */}
@@ -1130,34 +1177,57 @@ export function WebApp() {
                     )}
                 </main>
 
-                {/* Floating Docked Picture-in-Picture Video Stage (When Theater Mode is OFF) */}
-                {!showTheater && (
-                    <aside
-                        aria-label="Floating Video Player"
-                        className="fixed bottom-28 right-4 md:right-8 z-40 w-72 sm:w-80 aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-black transition-all duration-300 group"
-                    >
-                        {/* Overlay Controls */}
-                        <div className="absolute top-2 right-2 z-20 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity bg-black/70 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
+                {/* Unified Persistent Video Player Stage (PiP, Expanded Theater, and Fullscreen) */}
+                <aside
+                    ref={videoContainerRef}
+                    aria-label="Video Player Stage"
+                    className={`transition-all duration-300 group ${
+                        isFullscreen
+                            ? 'fixed inset-0 z-50 w-screen h-screen bg-black flex items-center justify-center p-0 m-0'
+                            : showTheater
+                                ? 'fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[min(92vw,1100px)] aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-black'
+                                : 'fixed bottom-28 right-4 md:right-8 z-40 w-72 sm:w-80 aspect-video rounded-2xl overflow-hidden shadow-2xl border border-white/15 bg-black'
+                    }`}
+                >
+                    {/* Overlay Controls */}
+                    <div className="absolute top-2 right-2 z-20 flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
+                        {showTheater && !isFullscreen && (
+                            <button
+                                onClick={() => setShowTheater(false)}
+                                className="p-1 text-zinc-300 hover:text-white transition-colors"
+                                title="Dock to PiP (T)"
+                            >
+                                <Minimize2 className="w-3.5 h-3.5" />
+                            </button>
+                        )}
+                        {!showTheater && !isFullscreen && (
                             <button
                                 onClick={() => setShowTheater(true)}
-                                className="p-1 text-white hover:text-red-400 transition-colors"
-                                title="Expand to Theater View"
+                                className="p-1 text-zinc-300 hover:text-white transition-colors"
+                                title="Expand to Theater (T)"
                             >
                                 <Maximize2 className="w-3.5 h-3.5" />
                             </button>
-                            <a
-                                href={`https://www.youtube.com/watch?v=${currentTrack.id}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="p-1 text-zinc-300 hover:text-white transition-colors"
-                                title="Open in YouTube"
-                            >
-                                <ExternalLink className="w-3 h-3" />
-                            </a>
-                        </div>
-                        <div id="opentube-yt-iframe" className="w-full h-full" />
-                    </aside>
-                )}
+                        )}
+                        <button
+                            onClick={handleToggleFullscreen}
+                            className="p-1 text-zinc-300 hover:text-white transition-colors"
+                            title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
+                        >
+                            {isFullscreen ? <Minimize className="w-3.5 h-3.5" /> : <Maximize className="w-3.5 h-3.5" />}
+                        </button>
+                        <a
+                            href={`https://www.youtube.com/watch?v=${currentTrack.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="p-1 text-zinc-300 hover:text-white transition-colors"
+                            title="Open in YouTube"
+                        >
+                            <ExternalLink className="w-3 h-3" />
+                        </a>
+                    </div>
+                    <div id="opentube-yt-iframe" className="w-full h-full" />
+                </aside>
             </div>
 
             {/* Synced Lyrics Slide-over Drawer */}
@@ -1513,22 +1583,52 @@ export function WebApp() {
                                 ? 'bg-red-500/20 text-red-400 border border-red-500/30'
                                 : 'text-zinc-400 hover:bg-white/10 hover:text-white'
                         }`}
-                        title={showTheater ? 'Dock to Floating Mini Player' : 'Expand to Full Theater'}
+                        title={showTheater ? 'Dock to Mini Player (T)' : 'Expand to Theater (T)'}
                     >
                         <Maximize2 className="w-4 h-4" />
                     </button>
 
-                    {/* Volume Slider */}
-                    <div className="hidden md:flex items-center gap-2">
+                    {/* Dedicated Fullscreen Toggle */}
+                    <button
+                        onClick={handleToggleFullscreen}
+                        className={`p-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+                            isFullscreen
+                                ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                                : 'text-zinc-400 hover:bg-white/10 hover:text-white'
+                        }`}
+                        title={isFullscreen ? 'Exit Fullscreen (F)' : 'Enter Fullscreen (F)'}
+                    >
+                        {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+                    </button>
+
+                    {/* Dedicated Volume Controls & Responsive Slider */}
+                    <div className="flex items-center gap-1 sm:gap-1.5 bg-white/5 px-2 py-1 rounded-xl border border-white/5">
+                        <button
+                            onClick={() => handleVolumeChange(Math.max(0, volume - 10))}
+                            className="p-1 text-zinc-400 hover:text-white hover:bg-white/10 rounded transition-colors"
+                            title="Volume Down -10% (Down Arrow)"
+                        >
+                            <Volume className="w-3.5 h-3.5" />
+                        </button>
                         <button
                             onClick={handleToggleMute}
-                            className="text-zinc-400 hover:text-white"
+                            className="p-1 text-zinc-400 hover:text-white hover:bg-white/10 rounded transition-colors"
+                            title={isMuted ? 'Unmute (M)' : 'Mute (M)'}
                         >
                             {isMuted || volume === 0 ? (
-                                <VolumeX className="w-4 h-4" />
+                                <VolumeX className="w-4 h-4 text-red-400" />
+                            ) : volume < 50 ? (
+                                <Volume1 className="w-4 h-4 text-zinc-300" />
                             ) : (
-                                <Volume2 className="w-4 h-4" />
+                                <Volume2 className="w-4 h-4 text-zinc-300" />
                             )}
+                        </button>
+                        <button
+                            onClick={() => handleVolumeChange(Math.min(100, volume + 10))}
+                            className="p-1 text-zinc-400 hover:text-white hover:bg-white/10 rounded transition-colors"
+                            title="Volume Up +10% (Up Arrow)"
+                        >
+                            <Volume2 className="w-3.5 h-3.5" />
                         </button>
                         <input
                             type="range"
@@ -1536,8 +1636,12 @@ export function WebApp() {
                             max={100}
                             value={isMuted ? 0 : volume}
                             onChange={(e) => handleVolumeChange(Number(e.target.value))}
-                            className="w-20 h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-red-500"
+                            className="w-14 sm:w-20 h-1 bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-red-500"
+                            title={`Volume: ${isMuted ? 0 : volume}%`}
                         />
+                        <span className="text-[10px] font-mono text-zinc-400 w-6 text-right select-none hidden sm:inline">
+                            {isMuted ? '0%' : `${volume}%`}
+                        </span>
                     </div>
                 </div>
             </footer>
