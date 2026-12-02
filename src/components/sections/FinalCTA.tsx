@@ -2,8 +2,10 @@ import { Download, Github } from 'lucide-react'
 import { Section } from '@/components/layout/Section'
 import { FadeIn } from '@/components/ui/TextReveal'
 import { Button } from '@/components/ui/Button'
+import { useLatestVersion } from '@/lib/useLatestVersion'
 
 export function FinalCTA() {
+    const latestVersion = useLatestVersion()
     return (
         <Section id="final-cta" fullHeight={false} className="py-24 md:py-32 bg-bg-primary">
             <div className="section-content relative z-10 max-w-5xl">
@@ -33,7 +35,7 @@ export function FinalCTA() {
                                 icon={<Download className="w-5 h-5" />}
                                 iconPosition="left"
                             >
-                                Download OpenTube v3.2.2
+                                Download OpenTube v{latestVersion}
                             </Button>
 
                             <Button

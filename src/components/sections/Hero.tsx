@@ -14,7 +14,7 @@ const heroScreens = [
 
 export function Hero() {
     const { stats, failed: statsFailed } = useStatsState()
-    const latestVersion = useLatestVersion() || '3.1.0'
+    const latestVersion = useLatestVersion()
     const reduceMotion = useReducedMotion()
 
     const proof = [

@@ -1,4 +1,5 @@
 import { FadeIn } from '@/components/ui/TextReveal'
+import { useLatestVersion } from '@/lib/useLatestVersion'
 
 const mobileScreens = [
     { src: '/screenshots/Shorts.webp', label: 'Shorts' },
@@ -42,6 +43,7 @@ function StripLabel({ title, note }: { title: string; note: string }) {
 }
 
 export function AppShowcase() {
+    const latestVersion = useLatestVersion()
     return (
         <section id="showcase" className="bg-bg-secondary border-b border-border-subtle py-20 md:py-28 overflow-hidden">
             <div className="max-w-7xl mx-auto px-4 md:px-8 mb-12 md:mb-16">
@@ -57,7 +59,7 @@ export function AppShowcase() {
                 </FadeIn>
             </div>
 
-            <StripLabel title="Android &middot; Phone &amp; Tablet" note="v3.2.2 Stable" />
+            <StripLabel title="Android &middot; Phone &amp; Tablet" note={`v${latestVersion} Stable`} />
             <div className="marquee w-full mb-14 md:mb-16">
                 <div className="marquee-track flex w-max gap-6 md:gap-8">
                     {[...mobileScreens, ...mobileScreens].map((screen, i) => (

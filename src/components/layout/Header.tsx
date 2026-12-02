@@ -5,6 +5,7 @@ import { Menu, X, Download, Sun, Moon, ChevronDown, ArrowRight, ArrowUpRight, He
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { useStats, formatCompact } from '@/lib/useStats'
+import { useLatestVersion } from '@/lib/useLatestVersion'
 
 interface NavLinkItem {
     label: string
@@ -24,6 +25,7 @@ interface NavGroup {
 
 function useNavGroups(): NavGroup[] {
     const stats = useStats()
+    const latestVersion = useLatestVersion()
     return [
         {
             id: 'explore',
@@ -54,7 +56,7 @@ function useNavGroups(): NavGroup[] {
                     meta: stats ? `${formatCompact(stats.stars)} stars` : undefined,
                 },
                 { label: 'About OpenTube', description: 'Why OpenTube exists and who maintains it.', href: '/about' },
-                { label: 'Releases & Changelog', description: 'Explore notes and improvements in v3.2.2.', href: '/changelog' },
+                { label: 'Releases & Changelog', description: `Explore notes and improvements in v${latestVersion}.`, href: '/changelog' },
             ],
         },
     ]

@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { dataUrl } from '@/lib/data'
+import {
+    ANDROID_REPO,
+    DESKTOP_REPO,
+    fetchGitHubContributors,
+    fetchGitHubReleases,
+    fetchGitHubRepo,
+    fetchStaticJson,
+} from '@/lib/githubApi'
 
 export interface Stats {
     stars: number
@@ -13,20 +20,48 @@ let pending: Promise<Stats | null> | null = null
 
 function load(): Promise<Stats | null> {
     if (!pending) {
-        pending = fetch(dataUrl('stats.json'))
-            .then(res => res.json())
-            .then(data => {
-                cache = {
-                    stars: Number(data.stars) || 0,
-                    downloads: Number(data.downloads) || 0,
-                    contributors: Number(data.contributors) || 0,
+        pending = (async () => {
+            const [androidRepo, desktopRepo, androidReleases, desktopReleases, androidContributors, desktopContributors, fallback] =
+                await Promise.all([
+                    fetchGitHubRepo(ANDROID_REPO),
+                    fetchGitHubRepo(DESKTOP_REPO),
+                    fetchGitHubReleases(ANDROID_REPO, 30),
+                    fetchGitHubReleases(DESKTOP_REPO, 20),
+                    fetchGitHubContributors(ANDROID_REPO),
+                    fetchGitHubContributors(DESKTOP_REPO),
+                    fetchStaticJson<Stats>('stats.json'),
+                ])
+
+            if (!androidRepo && !desktopRepo) {
+                if (fallback) {
+                    cache = {
+                        stars: Number(fallback.stars) || 0,
+                        downloads: Number(fallback.downloads) || 0,
+                        contributors: Number(fallback.contributors) || 0,
+                    }
+                    return cache
                 }
-                return cache
-            })
-            .catch(() => {
                 failed = true
                 return null
-            })
+            }
+
+            const stars = (androidRepo?.stargazers_count ?? 0) + (desktopRepo?.stargazers_count ?? 0)
+            const releaseDownloads = [...(androidReleases ?? []), ...(desktopReleases ?? [])]
+                .flatMap(rel => rel.assets ?? [])
+                .reduce((sum, asset) => sum + (asset.download_count || 0), 0)
+
+            const contributorLogins = new Set<string>()
+            for (const c of [...(androidContributors ?? []), ...(desktopContributors ?? [])]) {
+                contributorLogins.add(c.login.toLowerCase())
+            }
+
+            cache = {
+                stars,
+                downloads: releaseDownloads > 0 ? releaseDownloads : (Number(fallback?.downloads) || 0),
+                contributors: contributorLogins.size > 0 ? contributorLogins.size : (Number(fallback?.contributors) || 1),
+            }
+            return cache
+        })()
     }
     return pending
 }

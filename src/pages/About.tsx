@@ -5,7 +5,14 @@ import { Footer } from '@/components/layout/Footer'
 import { FadeIn } from '@/components/ui/TextReveal'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
-import { dataUrl } from '@/lib/data'
+import {
+    ANDROID_REPO,
+    DESKTOP_REPO,
+    WEBSITE_REPO,
+    fetchGitHubContributors,
+    fetchGitHubUser,
+    fetchStaticJson,
+} from '@/lib/githubApi'
 
 interface Owner {
     login: string
@@ -38,10 +45,16 @@ interface ContributorsData {
     contributors: Contributor[]
 }
 
+const DEFAULT_REPOS: Repo[] = [
+    { id: 'opentube', label: 'OpenTube (Android)', repo: ANDROID_REPO, url: `https://github.com/${ANDROID_REPO}` },
+    { id: 'desktop', label: 'OpenTube Desktop', repo: DESKTOP_REPO, url: `https://github.com/${DESKTOP_REPO}` },
+    { id: 'website', label: 'Website & Web App', repo: WEBSITE_REPO, url: `https://github.com/${WEBSITE_REPO}` },
+]
+
 const fallbackOwner: Owner = {
     login: 'Masthan008',
-    name: 'Masthan',
-    bio: 'Lead Maintainer of OpenTube — privacy-first YouTube & Music client',
+    name: 'Masthan Valli',
+    bio: 'Creator & Lead Maintainer of OpenTube — privacy-first YouTube & Music across Android, Desktop, and Web.',
     avatar_url: 'https://github.com/Masthan008.png',
     html_url: 'https://github.com/Masthan008',
     followers: 48,
@@ -57,20 +70,85 @@ export function About() {
     const [filter, setFilter] = useState('all')
 
     useEffect(() => {
-        fetch(dataUrl('contributors.json'))
-            .then(res => res.json())
-            .then((json: ContributorsData) => {
-                if (json && Array.isArray(json.contributors)) setData(json)
+        let active = true
+        async function load() {
+            const [ownerGh, androidC, desktopC, webC, fallback] = await Promise.all([
+                fetchGitHubUser('Masthan008'),
+                fetchGitHubContributors(ANDROID_REPO),
+                fetchGitHubContributors(DESKTOP_REPO),
+                fetchGitHubContributors(WEBSITE_REPO),
+                fetchStaticJson<ContributorsData>('contributors.json'),
+            ])
+            if (!active) return
+
+            const contributorMap = new Map<string, Contributor>()
+            const sources: [typeof androidC, string][] = [
+                [androidC, 'opentube'],
+                [desktopC, 'desktop'],
+                [webC, 'website'],
+            ]
+            for (const [list, repoId] of sources) {
+                for (const person of list ?? []) {
+                    const key = person.login.toLowerCase()
+                    const existing = contributorMap.get(key)
+                    if (existing) {
+                        existing.contributions += person.contributions
+                        if (!existing.repos.includes(repoId)) existing.repos.push(repoId)
+                    } else {
+                        contributorMap.set(key, {
+                            login: person.login,
+                            avatar_url: person.avatar_url,
+                            html_url: person.html_url,
+                            contributions: person.contributions,
+                            repos: [repoId],
+                        })
+                    }
+                }
+            }
+
+            const contributors =
+                contributorMap.size > 0
+                    ? Array.from(contributorMap.values()).sort((a, b) => b.contributions - a.contributions)
+                    : (fallback?.contributors ?? [
+                        {
+                            login: 'Masthan008',
+                            avatar_url: 'https://github.com/Masthan008.png',
+                            html_url: 'https://github.com/Masthan008',
+                            contributions: 250,
+                            repos: ['opentube', 'desktop', 'website'],
+                        },
+                    ])
+
+            setData({
+                owner: ownerGh
+                    ? {
+                        login: ownerGh.login,
+                        name: ownerGh.name ?? fallbackOwner.name,
+                        bio: ownerGh.bio ?? fallbackOwner.bio,
+                        avatar_url: ownerGh.avatar_url,
+                        html_url: ownerGh.html_url,
+                        followers: ownerGh.followers,
+                        public_repos: ownerGh.public_repos,
+                    }
+                    : (fallback?.owner ?? fallbackOwner),
+                repos: DEFAULT_REPOS,
+                contributors,
             })
-            .catch(() => { })
+        }
+        void load()
+        return () => { active = false }
     }, [])
 
     const owner = data?.owner ?? fallbackOwner
-    const repos = data?.repos ?? [
-        { id: 'opentube', label: 'OpenTube (Android)', repo: 'Masthan008/OpenTube', url: 'https://github.com/Masthan008/OpenTube' }
-    ]
+    const repos = data?.repos ?? DEFAULT_REPOS
     const contributors = data?.contributors ?? [
-        { login: 'Masthan008', avatar_url: 'https://github.com/Masthan008.png', html_url: 'https://github.com/Masthan008', contributions: 185, repos: ['opentube'] }
+        {
+            login: 'Masthan008',
+            avatar_url: 'https://github.com/Masthan008.png',
+            html_url: 'https://github.com/Masthan008',
+            contributions: 250,
+            repos: ['opentube', 'desktop', 'website'],
+        },
     ]
     const shown = filter === 'all' ? contributors : contributors.filter(c => c.repos.includes(filter))
 
@@ -92,9 +170,8 @@ export function About() {
                             <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">exists.</span>
                         </h1>
                         <p className="text-lg md:text-xl text-text-secondary leading-relaxed max-w-3xl">
-                            OpenTube was created to empower users with true media freedom. We believe you should be able to watch,
-                            listen, and share music and videos with your friends across cities without mandatory accounts, intrusive surveillance,
-                            or corporate gatekeeping.
+                            OpenTube was created to empower users with true media freedom. Watch, listen, and share music and videos
+                            with friends across cities without mandatory accounts, surveillance, or gatekeeping.
                         </p>
                     </FadeIn>
 
@@ -104,8 +181,8 @@ export function About() {
                                 <p className="kicker mb-3">Mission</p>
                                 <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.02em] mb-4">Empowering the Listener</h2>
                                 <p className="text-text-secondary leading-relaxed">
-                                    To build a completely private, high-fidelity media client that puts the user in control.
-                                    Synchronized decentralized rooms, origin island notifications, and zero tracking.
+                                    To build a completely private, high-fidelity media ecosystem across Android, Desktop, and Web — featuring
+                                    decentralized Share Together rooms, Origin Island notifications, and zero tracking.
                                 </p>
                             </div>
                             <div>
@@ -113,7 +190,7 @@ export function About() {
                                 <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.02em] mb-4">Built in the Open</h2>
                                 <p className="text-text-secondary leading-relaxed">
                                     OpenTube is 100% open-source under the GPL-3.0 license. Anyone can inspect, build, and verify
-                                    the application directly from source code.
+                                    every release directly from GitHub.
                                 </p>
                             </div>
                         </div>
@@ -179,7 +256,7 @@ export function About() {
                                 </div>
                                 <div className="md:col-span-8 flex flex-col gap-6">
                                     <p className="text-text-secondary leading-relaxed max-w-xl">
-                                        Code, translations, and architectural testing across the Android app and documentation.
+                                        Code, releases, and architectural work across OpenTube Android, Desktop, and Web.
                                     </p>
                                     {repos.length > 0 && (
                                         <div className="inline-flex flex-wrap self-start gap-1 rounded-xl border border-border-subtle p-1" role="group" aria-label="Filter by project">

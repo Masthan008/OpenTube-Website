@@ -3,9 +3,9 @@ import { ArrowUpRight, Search } from 'lucide-react'
 import { Header } from '@/components/layout/Header'
 import { Footer } from '@/components/layout/Footer'
 import { cn } from '@/lib/utils'
-import { dataUrl } from '@/lib/data'
+import { ANDROID_REPO, DESKTOP_REPO, WEBSITE_REPO, fetchGitHubReleases, fetchStaticJson, type GitHubRelease } from '@/lib/githubApi'
 
-type Platform = 'android' | 'desktop' | 'extension'
+type Platform = 'android' | 'desktop' | 'web'
 
 interface RawEntry {
     content: string
@@ -31,15 +31,15 @@ interface Release {
 }
 
 const REPOS: Record<Platform, string> = {
-    android: 'Masthan008/OpenTube',
-    desktop: 'Masthan008/OpenTube',
-    extension: 'Masthan008/OpenTube',
+    android: ANDROID_REPO,
+    desktop: DESKTOP_REPO,
+    web: WEBSITE_REPO,
 }
 
 const PLATFORM_LABEL: Record<Platform, string> = {
     android: 'Android',
     desktop: 'Desktop',
-    extension: 'Extension',
+    web: 'Web & Site',
 }
 
 const PREVIEW_ITEMS = 8
@@ -55,8 +55,12 @@ function isAllCaps(line: string) {
     return /[A-Z]/.test(line) && line === line.toUpperCase()
 }
 
+function cleanMarkdownInline(text: string): string {
+    return text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').trim()
+}
+
 function parseEntry(entry: RawEntry): Release | null {
-    const platform: Platform = entry.platform === 'desktop' || entry.platform === 'extension' ? entry.platform : 'android'
+    const platform: Platform = entry.platform === 'desktop' ? 'desktop' : entry.platform === 'web' ? 'web' : 'android'
     let version = ''
     let date = ''
     let status = (entry.status || '').trim().toUpperCase()
@@ -66,7 +70,7 @@ function parseEntry(entry: RawEntry): Release | null {
 
     for (const raw of entry.content.split('\n')) {
         const line = replaceEmDashes(raw.trim())
-        if (!line || /^FLOW( DESKTOP| EXTENSION)? CHANGE LOG$/i.test(line)) continue
+        if (!line || /^(FLOW|OPENTUBE)( DESKTOP| EXTENSION)? CHANGE LOG$/i.test(line)) continue
 
         const field = line.match(/^(VERSION|DATE|STATUS|TITLE|DESCRIPTION):\s*(.*)$/i)
         if (field) {
@@ -77,12 +81,12 @@ function parseEntry(entry: RawEntry): Release | null {
             continue
         }
 
-        if (line.startsWith('-')) {
+        if (line.startsWith('-') || line.startsWith('* ')) {
             if (!current) {
                 current = { title: 'Changes', items: [] }
                 sections.push(current)
             }
-            current.items.push(line.slice(1).trim())
+            current.items.push(cleanMarkdownInline(line.slice(1)))
         } else if (current?.title === 'ABOUT' && !isAllCaps(line)) {
             intro.push(line)
         } else {
@@ -101,6 +105,66 @@ function parseEntry(entry: RawEntry): Release | null {
         intro: intro.join(' '),
         sections: sections.filter(s => s.title !== 'ABOUT' && s.items.length > 0),
         releaseUrl: entry.release_url ?? null,
+    }
+}
+
+function parseGitHubRelease(rel: GitHubRelease, platform: Platform): Release | null {
+    const version = rel.tag_name.replace(/^v/i, '').trim()
+    if (!version) return null
+    const date = (rel.published_at || '').slice(0, 10)
+    const status = rel.prerelease ? 'PRE-RELEASE' : 'STABLE'
+    const body = (rel.body || '').trim()
+
+    const sections: Section[] = []
+    const introLines: string[] = []
+    let current: Section | null = null
+
+    for (const rawLine of body.split('\n')) {
+        const line = replaceEmDashes(rawLine.trim())
+        if (!line || line.startsWith('>')) continue
+        if (/^#\s+OpenTube/i.test(line)) continue
+
+        const headingMatch = line.match(/^#{2,4}\s+(.+)$/)
+        if (headingMatch) {
+            const title = headingMatch[1].replace(/:$/, '').trim()
+            current = { title, items: [] }
+            sections.push(current)
+            continue
+        }
+
+        if (line.startsWith('- ') || line.startsWith('* ')) {
+            if (!current) {
+                current = { title: 'Highlights', items: [] }
+                sections.push(current)
+            }
+            current.items.push(cleanMarkdownInline(line.slice(2)))
+        } else if (/^\*\*(Release date|Status|Developer):/i.test(line)) {
+            continue
+        } else if (!current) {
+            introLines.push(cleanMarkdownInline(line))
+        } else if (/^\*\*(.+?)\*\*:?$/.test(line)) {
+            const sub = line.replace(/\*\*/g, '').replace(/:$/, '').trim()
+            current = { title: sub, items: [] }
+            sections.push(current)
+        }
+    }
+
+    if (sections.every(s => s.items.length === 0)) {
+        sections.push({
+            title: 'Release Notes',
+            items: [introLines[0] || `Published ${rel.name || rel.tag_name} on GitHub Releases.`],
+        })
+    }
+
+    return {
+        key: `${platform}-${version}`,
+        platform,
+        version,
+        date,
+        status,
+        intro: introLines.join(' '),
+        sections: sections.filter(s => s.items.length > 0),
+        releaseUrl: rel.html_url,
     }
 }
 
@@ -133,8 +197,8 @@ function formatDate(date: string) {
     return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : date
 }
 
-const KEEP_UPPER = new Set(['CI', 'UI', 'TV', 'API', 'DLNA', 'AV1', 'VP9'])
-const SMALL_WORDS = new Set(['and', 'of', 'the', 'for', 'to'])
+const KEEP_UPPER = new Set(['CI', 'UI', 'TV', 'API', 'DLNA', 'AV1', 'VP9', 'APK', 'IME'])
+const SMALL_WORDS = new Set(['and', 'of', 'the', 'for', 'to', 'in', 'on'])
 
 function formatWord(word: string, index: number) {
     if (!/[A-Z]/.test(word) || word !== word.toUpperCase()) return word
@@ -148,10 +212,11 @@ function formatWord(word: string, index: number) {
 
 function formatSectionTitle(title: string) {
     const known: Record<string, string> = {
-        'FEATURES': 'New features',
+        FEATURES: 'New features',
         'NEW FEATURES': 'New features',
-        'IMPROVEMENTS': 'Improvements',
-        'FIXES': 'Fixes',
+        HIGHLIGHTS: 'Highlights',
+        IMPROVEMENTS: 'Improvements',
+        FIXES: 'Fixes',
         'FIXES AND STABILITY': 'Fixes',
         'VIDEO PLAYER FIXES': 'Player fixes',
     }
@@ -161,9 +226,9 @@ function formatSectionTitle(title: string) {
 
 function sectionKind(title: string): 'new' | 'improved' | 'fixed' | 'other' {
     const t = title.toUpperCase()
-    if (t.includes('FEATURE') || t === 'ADDED') return 'new'
+    if (t.includes('FEATURE') || t === 'ADDED' || t.includes('WHAT\'S NEW')) return 'new'
     if (t.includes('FIX')) return 'fixed'
-    if (/IMPROV|PERFORM|ENGINE|UI|STYLE|CHANGED/.test(t)) return 'improved'
+    if (/IMPROV|PERFORM|ENGINE|UI|STYLE|CHANGED|HIGHLIGHT/.test(t)) return 'improved'
     return 'other'
 }
 
@@ -245,23 +310,52 @@ export function ChangelogPage() {
     const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
     useEffect(() => {
-        fetch(dataUrl('changelogs.json'))
-            .then(res => res.json())
-            .then((data: RawEntry[]) => {
-                const parsed = (Array.isArray(data) ? data : [])
-                    .map(parseEntry)
-                    .filter((r): r is Release => r !== null && r.status !== 'PRE-RELEASE')
-                    .sort(compareReleases)
-                setReleases(parsed)
+        let active = true
+        async function load() {
+            const [androidGh, desktopGh, webGh, staticEntries] = await Promise.all([
+                fetchGitHubReleases(ANDROID_REPO, 25),
+                fetchGitHubReleases(DESKTOP_REPO, 15),
+                fetchGitHubReleases(WEBSITE_REPO, 10),
+                fetchStaticJson<RawEntry[]>('changelogs.json'),
+            ])
+            if (!active) return
+
+            const merged = new Map<string, Release>()
+            if (Array.isArray(staticEntries)) {
+                for (const raw of staticEntries) {
+                    const parsed = parseEntry(raw)
+                    if (parsed) merged.set(parsed.key, parsed)
+                }
+            }
+
+            const ghLists: [GitHubRelease[] | null, Platform][] = [
+                [androidGh, 'android'],
+                [desktopGh, 'desktop'],
+                [webGh, 'web'],
+            ]
+            for (const [list, plat] of ghLists) {
+                for (const rel of list ?? []) {
+                    const parsed = parseGitHubRelease(rel, plat)
+                    if (parsed) merged.set(parsed.key, parsed)
+                }
+            }
+
+            const finalList = Array.from(merged.values()).sort(compareReleases)
+            if (finalList.length === 0) {
+                setStatus('error')
+            } else {
+                setReleases(finalList)
                 setStatus('ready')
-            })
-            .catch(() => setStatus('error'))
+            }
+        }
+        void load()
+        return () => { active = false }
     }, [])
 
     const counts = useMemo(() => ({
         android: releases.filter(r => r.platform === 'android').length,
         desktop: releases.filter(r => r.platform === 'desktop').length,
-        extension: releases.filter(r => r.platform === 'extension').length,
+        web: releases.filter(r => r.platform === 'web').length,
     }), [releases])
 
     const visible = releases.filter(r => r.platform === platform)
@@ -297,11 +391,11 @@ export function ChangelogPage() {
                 <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                     <h1 className="text-5xl md:text-7xl font-semibold tracking-[-0.035em] leading-[0.98] mb-5">Changelog</h1>
                     <p className="text-lg text-text-secondary leading-relaxed max-w-2xl">
-                        Release notes and updates for OpenTube. Learn about new features like Share Together, Origin Island, and performance optimizations.
+                        Live release notes synced from OpenTube GitHub across Android, Desktop, and the Web client.
                     </p>
 
                     <div role="tablist" aria-label="Platform" className="mt-10 flex flex-wrap gap-x-2 border-b border-border-subtle">
-                        {(['android', 'desktop', 'extension'] as Platform[]).map(p => (
+                        {(['android', 'desktop', 'web'] as Platform[]).map(p => (
                             <button
                                 key={p}
                                 type="button"
@@ -362,7 +456,8 @@ export function ChangelogPage() {
 
                             {status === 'ready' && visible.length === 0 && (
                                 <p className="rounded-2xl border border-border-subtle px-6 py-10 text-center text-text-secondary">
-                                    No {PLATFORM_LABEL[platform].toLowerCase()} releases yet.
+                                    No {PLATFORM_LABEL[platform].toLowerCase()} releases yet. Check{' '}
+                                    <a href={`https://github.com/${REPOS[platform]}/releases`} target="_blank" rel="noopener noreferrer" className={linkClass}>GitHub Releases</a>.
                                 </p>
                             )}
 

@@ -1,11 +1,31 @@
 [
   {
-    "content": "VERSION: 3.1.0\nDATE: 2026-11-21\nSTATUS: STABLE\nTITLE: Share Together & Origin Island Major Release\nDESCRIPTION: Decentralized multi-user watch & listen parties via Nostr relays, Origin Island player capsule, and fluid animations.\nFEATURES\n- Share Together: Watch videos and listen to music together across cities with real-time synchronized playback\n- Decentralized Nostr Mesh: Ephemeral encrypted room frames (PBKDF2/AES-GCM & BIP-340 Schnorr signatures) over public Nostr relays with zero account requirement\n- Interactive Room Chat: Real-time messaging with full IME keyboard visibility and auto-scrolling timeline\n- Floating Reaction Bursts: Send and view animated particle reactions floating live across all connected devices\n- Host DJ Controls: Switch between Host DJ Mode (authoritative sync) and Party Mode (collaborative queueing)\n- Origin Island: Dynamic pill player capsule inspired by Vivo OriginOS and Oppo Island for non-intrusive status and controls\n- OpenAnimation: Fluid opening reveal choreography with Material 3 spring curves\nFIXES\n- Fixed participant member list synchronization across distant network clients\n- Fixed soft keyboard overlaying chat inputs via dynamic IME inset padding\n- Fixed automatic media loading and playback triggering for remote audio and video streams\n- Hardened Nostr relay reconnection logic and frame deduplication",
+    "content": "OPENTUBE CHANGE LOG\nVERSION: 3.2.3\nDATE: 2026-12-02\nSTATUS: STABLE\nTITLE: Permanent Signing Certificate & Website Sync\nFEATURES\n- Permanent Consistent Release Signing Key: Locked GitHub release workflows to the official OpenTube signing certificate so future APK updates install cleanly in-place\n- Pre-Install Signature Check: In-app updater verifies signing certificates before launching Android PackageInstaller and guides users clearly if upgrading from older ephemeral builds\n- Live GitHub Website Integration: Connected official website downloads, changelogs, contributors, and Desktop releases directly to GitHub Releases",
+    "platform": "android",
+    "release_url": "https://github.com/Masthan008/OpenTube/releases/tag/v3.2.3"
+  },
+  {
+    "content": "OPENTUBE CHANGE LOG\nVERSION: 3.2.2\nDATE: 2026-12-01\nSTATUS: STABLE\nTITLE: Keyboard Insets, Liquid Glass & Web Player Overhaul\nFEATURES\n- Bundled Mobile Changelog History: Added full release notes from v3.1.0 through v3.2.2 in Settings > About\n- Web Player Overhaul: Disabled unsolicited auto-play, added true Fullscreen API mode, unified persistent video iframe container, and responsive volume controls\nFIXES\n- Share Together Chat Keyboard Insets: Fixed soft keyboard covering chat text input\n- Translucent Glass Effect Restored: Restored Liquid Glass and Frosted Glass rendering on floating navigation bar and surfaces\n- Official Website Link: Updated About screen URL to https://open-tube-website.vercel.app/",
+    "platform": "android",
+    "release_url": "https://github.com/Masthan008/OpenTube/releases/tag/v3.2.2"
+  },
+  {
+    "content": "OPENTUBE CHANGE LOG\nVERSION: 3.2.1\nDATE: 2026-11-30\nSTATUS: STABLE\nTITLE: Android 17 Compatibility & Installer Hardening\nFIXES\n- In-App Updater ABI & Permissions: Added BAL launch options and FileProvider direct install fallback\n- Android 17 / 16 KB Page Size Support: Updated compileSdk and native packaging alignment",
+    "platform": "android",
+    "release_url": "https://github.com/Masthan008/OpenTube/releases/tag/v3.2.1"
+  },
+  {
+    "content": "OPENTUBE CHANGE LOG\nVERSION: 3.2.0\nDATE: 2026-11-30\nSTATUS: STABLE\nTITLE: Voice Chat & Synchronized Host/Party Modes\nFEATURES\n- Low-Latency AAC-LC Voice Chat: Voice communication inside Share Together rooms\n- Host DJ & Party Modes: Authoritative host playback sync or collaborative queue control\n- Web Client Launch: Instant YouTube & Music player directly in the browser",
+    "platform": "android",
+    "release_url": "https://github.com/Masthan008/OpenTube/releases/tag/v3.2.0"
+  },
+  {
+    "content": "OPENTUBE CHANGE LOG\nVERSION: 3.1.0\nDATE: 2026-11-21\nSTATUS: STABLE\nTITLE: Share Together & Origin Island Major Release\nFEATURES\n- Share Together: Watch videos and listen to music together across cities with real-time synchronized playback\n- Decentralized Nostr Mesh: Ephemeral encrypted room frames (PBKDF2/AES-GCM & BIP-340 Schnorr signatures) over public Nostr relays\n- Interactive Room Chat & Floating Reaction Bursts\n- Origin Island: Dynamic pill player capsule with live controls\n- OpenAnimation: Fluid Material 3 spring reveal choreography",
     "platform": "android",
     "release_url": "https://github.com/Masthan008/OpenTube/releases/tag/v3.1.0"
   },
   {
-    "content": "VERSION: 3.0.0\nDATE: 2026-11-17\nSTATUS: STABLE\nTITLE: OpenTube Evolution Release\nDESCRIPTION: Complete brand evolution to OpenTube with enhanced Material 3 Expressive UI and performance optimization.\nFEATURES\n- Rebranded to OpenTube with pure Material 3 styling and no AI slop\n- Redesigned expanded player and mini-player with responsive layout\n- High-fidelity synchronized lyrics with syllable-level timing\n- Parametric Equalizer and lossless YouTube Music audio pipelines\n- Offline video and audio downloads up to 4K 60fps AV1\nFIXES\n- Fixed background audio battery consumption and frame loops\n- Fixed navigation memory leaks and retained image caches",
+    "content": "OPENTUBE CHANGE LOG\nVERSION: 3.0.0\nDATE: 2026-11-17\nSTATUS: STABLE\nTITLE: OpenTube Evolution Release\nFEATURES\n- Rebranded to OpenTube with pure Material 3 styling\n- High-fidelity synchronized lyrics and Parametric Equalizer\n- Offline video and audio downloads up to 4K 60fps AV1",
     "platform": "android",
     "release_url": "https://github.com/Masthan008/OpenTube/releases/tag/v3.0.0"
   }

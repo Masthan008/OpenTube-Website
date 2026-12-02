@@ -1,0 +1,109 @@
+name: Sync GitHub Releases & Stats
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout OpenTube-Website
+        uses: actions/checkout@v4
+
+      - name: Fetch latest releases and stats from OpenTube GitHub repos
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const headers = {
+              "Accept": "application/vnd.github+json",
+              "User-Agent": "OpenTube-Website-Sync"
+            };
+            async function getJson(url) {
+              const res = await fetch(url, { headers });
+              if (!res.ok) return null;
+              return res.json();
+            }
+            (async () => {
+              const androidRel = await getJson("https://api.github.com/repos/Masthan008/OpenTube/releases/latest");
+              const desktopRel = await getJson("https://api.github.com/repos/Masthan008/OpenTube-Desktop/releases/latest");
+              const androidRepo = await getJson("https://api.github.com/repos/Masthan008/OpenTube");
+              const desktopRepo = await getJson("https://api.github.com/repos/Masthan008/OpenTube-Desktop");
+              const androidAll = await getJson("https://api.github.com/repos/Masthan008/OpenTube/releases?per_page=30") || [];
+              const desktopAll = await getJson("https://api.github.com/repos/Masthan008/OpenTube-Desktop/releases?per_page=20") || [];
+
+              const currentDownloads = JSON.parse(fs.readFileSync("public/data/downloads.json", "utf8"));
+              if (androidRel && Array.isArray(androidRel.assets)) {
+                const mapAbi = (n) => {
+                  const l = n.toLowerCase();
+                  if (l.includes("arm64")) return "arm64-v8a";
+                  if (l.includes("armeabi") || l.includes("armv7")) return "armeabi-v7a";
+                  if (l.includes("x86_64")) return "x86_64";
+                  if (l.includes("x86")) return "x86";
+                  return "universal";
+                };
+                const apks = androidRel.assets
+                  .filter(a => a.name.endsWith(".apk") && !a.name.includes("nightly"))
+                  .map(a => ({
+                    name: a.name,
+                    url: a.browser_download_url,
+                    size: a.size,
+                    flavor: a.name.toLowerCase().includes("foss") ? "foss" : "github",
+                    abi: mapAbi(a.name)
+                  }));
+                const checksum = androidRel.assets.find(a => a.name === "checksums.txt");
+                if (apks.length > 0) {
+                  currentDownloads.android = {
+                    version: androidRel.tag_name.replace(/^v/, ""),
+                    published: androidRel.published_at,
+                    release_url: androidRel.html_url,
+                    checksums_url: checksum ? checksum.browser_download_url : null,
+                    assets: apks
+                  };
+                }
+              }
+
+              if (desktopRel && Array.isArray(desktopRel.assets)) {
+                const deskAssets = desktopRel.assets
+                  .filter(a => !a.name.endsWith(".sig") && a.name !== "latest.json" && !a.name.endsWith(".app.tar.gz"))
+                  .map(a => ({ name: a.name, url: a.browser_download_url, size: a.size }));
+                if (deskAssets.length > 0) {
+                  currentDownloads.desktop = {
+                    version: desktopRel.tag_name.replace(/^v/, ""),
+                    published: desktopRel.published_at,
+                    release_url: desktopRel.html_url,
+                    assets: deskAssets
+                  };
+                }
+              }
+              fs.writeFileSync("public/data/downloads.json", JSON.stringify(currentDownloads, null, 2) + "\n");
+
+              const totalDownloads = [...androidAll, ...desktopAll]
+                .flatMap(r => r.assets || [])
+                .reduce((acc, a) => acc + (a.download_count || 0), 0);
+              const stats = {
+                stars: (androidRepo?.stargazers_count || 0) + (desktopRepo?.stargazers_count || 0),
+                downloads: totalDownloads,
+                contributors: 1
+              };
+              fs.writeFileSync("public/data/stats.json", JSON.stringify(stats, null, 2) + "\n");
+            })();
+          '
+
+      - name: Commit updated fallback data
+        run: |
+          if [ -n "$(git status --porcelain public/data)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add public/data/downloads.json public/data/stats.json
+            git commit -m "chore(sync): update releases & stats from OpenTube GitHub"
+            git push
+          else
+            echo "No release data changes to commit."
+          fi

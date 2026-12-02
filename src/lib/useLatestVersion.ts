@@ -1,51 +1,67 @@
 import { useEffect, useState } from 'react'
-import { dataUrl } from '@/lib/data'
+import { ANDROID_REPO, DESKTOP_REPO, fetchLatestStableRelease, fetchStaticJson } from '@/lib/githubApi'
 
-let cache: string | null = null
-let pending: Promise<string | null> | null = null
-
-function compareVersions(a: string, b: string) {
-    const pa = a.split('.').map(Number)
-    const pb = b.split('.').map(Number)
-    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-        const diff = (pa[i] || 0) - (pb[i] || 0)
-        if (diff !== 0) return diff
-    }
-    return 0
+export interface LatestVersions {
+    android: string
+    desktop: string | null
 }
 
-function isPreRelease(entry: { content: string; status?: string }) {
-    const status = entry.status || entry.content.match(/^STATUS:\s*(.+)$/im)?.[1] || ''
-    return status.trim().toUpperCase() === 'PRE-RELEASE'
+const DEFAULT_ANDROID_VERSION = '3.2.3'
+let cache: LatestVersions | null = null
+let pending: Promise<LatestVersions> | null = null
+
+function cleanVersion(raw: string | undefined | null): string | null {
+    if (!raw) return null
+    const cleaned = raw.trim().replace(/^v/i, '')
+    return /^\d+\.\d+\.\d+/.test(cleaned) ? cleaned : null
 }
 
-function load(): Promise<string | null> {
+function load(): Promise<LatestVersions> {
     if (!pending) {
-        pending = fetch(dataUrl('changelogs.json'))
-            .then(res => res.json())
-            .then((entries: { content: string; platform?: string; status?: string }[]) => {
-                const versions = entries
-                    .filter(entry => entry.platform !== 'desktop')
-                    .filter(entry => !isPreRelease(entry))
-                    .map(entry => entry.content.match(/^VERSION:\s*([\d.]+)/im)?.[1])
-                    .filter((v): v is string => Boolean(v))
-                cache = versions.sort(compareVersions).pop() ?? null
-                return cache
-            })
-            .catch(() => null)
+        pending = (async () => {
+            const [androidRel, desktopRel] = await Promise.all([
+                fetchLatestStableRelease(ANDROID_REPO),
+                fetchLatestStableRelease(DESKTOP_REPO),
+            ])
+
+            let android = cleanVersion(androidRel?.tag_name)
+            let desktop = cleanVersion(desktopRel?.tag_name)
+
+            if (!android) {
+                const staticDownloads = await fetchStaticJson<{ android?: { version?: string }; desktop?: { version?: string } | null }>('downloads.json')
+                android = cleanVersion(staticDownloads?.android?.version)
+                if (!desktop) {
+                    desktop = cleanVersion(staticDownloads?.desktop?.version)
+                }
+            }
+
+            cache = {
+                android: android ?? DEFAULT_ANDROID_VERSION,
+                desktop,
+            }
+            return cache
+        })()
     }
     return pending
 }
 
-export function useLatestVersion() {
-    const [version, setVersion] = useState<string | null>(cache)
+export function useLatestVersions(): LatestVersions {
+    const [versions, setVersions] = useState<LatestVersions>(
+        cache ?? { android: DEFAULT_ANDROID_VERSION, desktop: null },
+    )
 
     useEffect(() => {
         if (cache) return
         let active = true
-        load().then(v => { if (active && v) setVersion(v) })
+        load().then(v => {
+            if (active) setVersions(v)
+        })
         return () => { active = false }
     }, [])
 
-    return version
+    return versions
+}
+
+export function useLatestVersion(): string {
+    return useLatestVersions().android
 }

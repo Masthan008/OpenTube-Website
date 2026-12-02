@@ -657,7 +657,7 @@ export function HowItWorks() {
                                 </p>
                             </div>
                             <Button
-                                href="https://github.com/Flow-Tube/Flow/tree/main/app/src/main/java/io/github/aedev/flow/data/recommendation"
+                                href="https://github.com/Masthan008/OpenTube/tree/main/app/src/main/java/io/github/aedev/flow/data/recommendation"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 variant="primary"

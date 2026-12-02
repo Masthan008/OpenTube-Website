@@ -1,180 +1,141 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, Check, Copy } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowUpRight, Github } from 'lucide-react'
 import { Section } from '@/components/layout/Section'
 import { FadeIn } from '@/components/ui/TextReveal'
 import { Button } from '@/components/ui/Button'
-import { OPEN_COLLECTIVE_URL, OpenCollectiveIcon, PATREON_URL, PatreonIcon } from '@/components/ui/BrandIcons'
-import { cn } from '@/lib/utils'
+import { ANDROID_REPO, DESKTOP_REPO, WEBSITE_REPO, fetchGitHubContributors } from '@/lib/githubApi'
 import { dataUrl } from '@/lib/data'
 
-const cryptoAddresses = [
-    { label: 'Bitcoin', address: 'bc1qgmkkxxvzvsymtpfazqfl93jw6k4jgy0xmrtnv8' },
-    { label: 'USDT · TRC20', address: 'TRz7VDrTWwCLCfQmYBEJakqcZgbFNWfUMP' },
-    { label: 'Monero', address: '8AgaxZnpEvT8VXJpczpL7BQejwSEw97saJmKYqq4zKErbe9bkYSwUhJ813msPPbdYhF11oz4N7tfEj4Zi6k27fKD83ca1if' },
+const communityLinks = [
+    {
+        title: 'Star on GitHub',
+        description: 'Follow releases and help others discover OpenTube.',
+        href: `https://github.com/${ANDROID_REPO}`,
+    },
+    {
+        title: 'Report an issue',
+        description: 'Found a bug or playback problem? Open an issue on GitHub.',
+        href: `https://github.com/${ANDROID_REPO}/issues`,
+    },
+    {
+        title: 'Suggest a feature',
+        description: 'Propose new improvements for Android, Desktop, or Web.',
+        href: `https://github.com/${ANDROID_REPO}/issues/new`,
+    },
+    {
+        title: 'Contribute code',
+        description: 'Explore Android, Desktop, and Web source repositories.',
+        href: `https://github.com/${ANDROID_REPO}`,
+    },
 ]
 
-const timeLinks = [
-    { title: 'Report an issue', description: 'Open a bug report on GitHub.', href: 'https://github.com/Masthan008/OpenTube/issues' },
-    { title: 'Suggest a feature', description: 'Share new ideas and enhancements.', href: 'https://github.com/Masthan008/OpenTube/issues' },
-    { title: 'Star the repository', description: 'Show your support on GitHub.', href: 'https://github.com/Masthan008/OpenTube' },
-    { title: 'Contribute code', description: 'Open pull requests and improve OpenTube.', href: 'https://github.com/Masthan008/OpenTube' },
+const repos = [
+    { name: 'OpenTube Android', repo: ANDROID_REPO, description: 'Native Kotlin & Jetpack Compose client' },
+    { name: 'OpenTube Desktop', repo: DESKTOP_REPO, description: 'Cross-platform Tauri 2 + Rust player' },
+    { name: 'OpenTube Website & Web', repo: WEBSITE_REPO, description: 'Landing site & instant web player' },
 ]
 
-function useCommunityCounts() {
-    const [counts, setCounts] = useState<{ supporters: number | null; contributors: number | null }>({ supporters: null, contributors: null })
+function useContributorCount() {
+    const [count, setCount] = useState<number | null>(null)
 
     useEffect(() => {
         let active = true
-        fetch('/patrons.json')
-            .then(res => res.json())
-            .then(data => {
-                const tiers: { hidden?: boolean; patrons: { name: string }[] }[] = Array.isArray(data?.tiers) ? data.tiers : []
-                const names = new Set(tiers.filter(t => !t.hidden).flatMap(t => t.patrons.map(p => p.name.toLowerCase())))
-                if (active) setCounts(c => ({ ...c, supporters: names.size }))
-            })
-            .catch(() => { })
-        fetch(dataUrl('contributors.json'))
-            .then(res => res.json())
-            .then(data => {
-                if (active && Array.isArray(data?.contributors)) setCounts(c => ({ ...c, contributors: data.contributors.length }))
-            })
-            .catch(() => { })
+        Promise.all([
+            fetchGitHubContributors(ANDROID_REPO),
+            fetchGitHubContributors(DESKTOP_REPO),
+            fetchGitHubContributors(WEBSITE_REPO),
+        ]).then(([android, desktop, web]) => {
+            if (!active) return
+            const logins = new Set<string>()
+            for (const list of [android, desktop, web]) {
+                list?.forEach(c => logins.add(c.login.toLowerCase()))
+            }
+            if (logins.size > 0) {
+                setCount(logins.size)
+                return
+            }
+            fetch(dataUrl('contributors.json'))
+                .then(res => res.json())
+                .then(data => {
+                    if (active && Array.isArray(data?.contributors)) {
+                        setCount(data.contributors.length)
+                    }
+                })
+                .catch(() => {})
+        })
         return () => { active = false }
     }, [])
 
-    return counts
+    return count
 }
 
 export function Support() {
-    const [coin, setCoin] = useState(0)
-    const [copied, setCopied] = useState(false)
-    const addressRef = useRef<HTMLElement>(null)
-    const counts = useCommunityCounts()
-
-    useEffect(() => setCopied(false), [coin])
-
-    const copyAddress = async () => {
-        try {
-            await navigator.clipboard.writeText(cryptoAddresses[coin].address)
-            setCopied(true)
-            window.setTimeout(() => setCopied(false), 2000)
-        } catch {
-            const node = addressRef.current
-            if (!node) return
-            const range = document.createRange()
-            range.selectNodeContents(node)
-            const selection = window.getSelection()
-            selection?.removeAllRanges()
-            selection?.addRange(range)
-        }
-    }
+    const contributorCount = useContributorCount()
 
     return (
         <Section id="support" fullHeight={false} className="py-24 md:py-32 bg-bg-secondary border-b border-border-subtle">
             <div className="max-w-7xl mx-auto px-4 md:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
                 <FadeIn className="lg:col-span-5">
-                    <p className="kicker mb-4">05 &middot; Support</p>
+                    <p className="kicker mb-4">05 &middot; Open Source</p>
                     <h2 className="text-4xl md:text-5xl font-semibold tracking-[-0.035em] leading-[1.02] text-text-primary mb-6">
                         Free forever.{' '}
-                        <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">Community driven.</span>
+                        <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">Built in public.</span>
                     </h2>
                     <p className="text-lg text-text-secondary leading-relaxed">
-                        OpenTube has no ads, no telemetry, and no paid subscriptions.
-                        Your stars, feedback, and contributions keep the project moving forward.
+                        OpenTube is 100% free and open-source under GPL-3.0 — with no ads, no paywalls, and no donations required.
+                        Your feedback, stars, and pull requests move every release forward.
                     </p>
-                    {(counts.supporters !== null || counts.contributors !== null) && (
+                    {contributorCount !== null && (
                         <p className="kicker mt-6 flex flex-wrap gap-x-5 gap-y-1">
-                            {counts.supporters !== null && (
-                                <span><span className="text-text-primary">{counts.supporters}</span> {counts.supporters === 1 ? 'supporter' : 'supporters'}</span>
-                            )}
-                            {counts.contributors !== null && (
-                                <span><span className="text-text-primary">{counts.contributors}</span> contributors</span>
-                            )}
+                            <span>
+                                <span className="text-text-primary">{contributorCount}</span>{' '}
+                                {contributorCount === 1 ? 'contributor' : 'contributors'} across the ecosystem
+                            </span>
                         </p>
                     )}
-                    <Link
-                        to="/patrons"
-                        className="mt-4 inline-flex items-center gap-1.5 text-[15px] font-semibold text-text-primary underline underline-offset-4 decoration-text-muted hover:decoration-text-primary"
-                    >
-                        Meet the patrons
-                        <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </Link>
+                    <div className="mt-6">
+                        <Button
+                            href={`https://github.com/${ANDROID_REPO}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            variant="primary"
+                            size="md"
+                            icon={<Github className="w-4 h-4" />}
+                            iconPosition="left"
+                        >
+                            View on GitHub
+                        </Button>
+                    </div>
                 </FadeIn>
 
                 <FadeIn delay={0.1} className="lg:col-span-7 flex flex-col gap-4">
                     <div className="rounded-2xl border-2 border-text-primary bg-bg-primary p-6 md:p-8">
-                        <p className="kicker mb-3">Give money</p>
-                        <h3 className="text-2xl font-semibold tracking-[-0.02em] text-text-primary mb-2">Donate on Open Collective</h3>
-                        <p className="text-text-secondary leading-relaxed">
-                            Give once or every month. Every donation and expense is public, so you can see where the money goes.
-                        </p>
-                        <div className="mt-5 flex flex-wrap items-center gap-3">
-                            <Button
-                                href={OPEN_COLLECTIVE_URL}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                variant="primary"
-                                size="md"
-                                icon={<OpenCollectiveIcon className="w-4 h-4" />}
-                                iconPosition="left"
-                            >
-                                Donate on Open Collective
-                            </Button>
-                            <Button
-                                href={PATREON_URL}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                variant="outline"
-                                size="md"
-                                icon={<PatreonIcon className="w-4 h-4" />}
-                                iconPosition="left"
-                            >
-                                Patreon
-                            </Button>
-                        </div>
-                        <p className="mt-3 text-sm text-text-secondary">
-                            On Patreon: monthly from $3, or a one-time tip in the shop.
-                        </p>
-
-                        <div className="mt-7 pt-6 border-t border-border-subtle">
-                            <p className="kicker mb-3">Or send crypto</p>
-                            <div className="inline-flex flex-wrap gap-1 rounded-xl border border-border-subtle p-1" role="group" aria-label="Currency">
-                                {cryptoAddresses.map((c, i) => (
-                                    <button
-                                        key={c.label}
-                                        type="button"
-                                        aria-pressed={coin === i}
-                                        onClick={() => setCoin(i)}
-                                        className={cn(
-                                            'rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors',
-                                            coin === i ? 'bg-text-primary text-bg-primary' : 'text-text-secondary hover:text-text-primary'
-                                        )}
+                        <p className="kicker mb-3">Repositories</p>
+                        <h3 className="text-2xl font-semibold tracking-[-0.02em] text-text-primary mb-4">Connected OpenTube GitHub</h3>
+                        <ul className="divide-y divide-border-subtle">
+                            {repos.map(item => (
+                                <li key={item.repo}>
+                                    <a
+                                        href={`https://github.com/${item.repo}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="group flex items-center justify-between gap-4 py-3.5 text-left hover:opacity-80 transition-opacity"
                                     >
-                                        {c.label}
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-border-subtle bg-bg-card py-2.5 pl-4 pr-2.5">
-                                <code ref={addressRef} className="font-mono text-[13px] leading-relaxed text-text-primary break-all select-all" aria-label={`${cryptoAddresses[coin].label} address`}>
-                                    {cryptoAddresses[coin].address}
-                                </code>
-                                <button
-                                    type="button"
-                                    onClick={copyAddress}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-bg-primary px-3 py-2 text-[13px] font-semibold text-text-primary hover:border-text-primary transition-colors"
-                                >
-                                    {copied ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
-                                    {copied ? 'Copied' : 'Copy'}
-                                </button>
-                            </div>
-                        </div>
+                                        <div>
+                                            <p className="font-display text-[17px] font-semibold tracking-[-0.01em] text-text-primary">{item.name}</p>
+                                            <p className="text-sm text-text-secondary">{item.repo} &middot; {item.description}</p>
+                                        </div>
+                                        <ArrowUpRight className="w-4 h-4 shrink-0 text-text-muted group-hover:text-text-primary transition-colors" aria-hidden="true" />
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
 
                     <div className="rounded-2xl border border-border-subtle bg-bg-primary p-2">
-                        <p className="kicker px-4 pt-3 pb-1">Give time</p>
+                        <p className="kicker px-4 pt-3 pb-1">Get Involved</p>
                         <ul>
-                            {timeLinks.map(link => (
+                            {communityLinks.map(link => (
                                 <li key={link.title}>
                                     <a
                                         href={link.href}

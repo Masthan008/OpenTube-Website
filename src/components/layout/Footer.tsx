@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, Github } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { AFFILIATION_NOTICE } from '@/components/layout/LegalPage'
+import { useLatestVersion } from '@/lib/useLatestVersion'
 
 interface FooterLink {
     label: string
@@ -13,9 +14,10 @@ const columns: { title: string; links: FooterLink[] }[] = [
     {
         title: 'Get OpenTube',
         links: [
-            { label: 'Download APK', href: '/download' },
-            { label: 'GitHub Releases', href: 'https://github.com/Masthan008/OpenTube/releases', external: true },
-            { label: 'Source Code', href: 'https://github.com/Masthan008/OpenTube', external: true },
+            { label: 'Download Android & Desktop', href: '/download' },
+            { label: 'Launch Web App', href: '/app' },
+            { label: 'Android Releases', href: 'https://github.com/Masthan008/OpenTube/releases', external: true },
+            { label: 'Desktop Releases', href: 'https://github.com/Masthan008/OpenTube-Desktop/releases', external: true },
             { label: 'Changelog', href: '/changelog' },
         ],
     },
@@ -94,6 +96,7 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
 }
 
 export function Footer() {
+    const latestVersion = useLatestVersion()
     return (
         <footer className="relative bg-bg-card border-t border-border-subtle overflow-hidden">
             <FooterRings />
@@ -117,7 +120,7 @@ export function Footer() {
                                 size="sm"
                                 icon={<ArrowRight className="w-4 h-4" />}
                             >
-                                Download OpenTube v3.2.2
+                                Download OpenTube v{latestVersion}
                             </Button>
                         </div>
                     </div>
