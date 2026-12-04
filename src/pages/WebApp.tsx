@@ -46,8 +46,6 @@ import {
     PlayableItem,
     SAMPLE_FEED_ITEMS,
     LyricLine,
-    ChatMessage,
-    FloatingReaction,
 } from '@/lib/webPlayerStore'
 import {
     searchYouTube,
@@ -58,13 +56,14 @@ import {
 } from '@/lib/youtubeWebService'
 import { YouTubePlayerBridge } from '@/lib/youtubePlayerBridge'
 import { fetchLyrics } from '@/lib/lyricsService'
+import { useShareTogetherRoom } from '@/lib/useShareTogetherRoom'
 
 type TabType = 'home' | 'music' | 'share-together' | 'library'
 type RepeatMode = 'off' | 'all' | 'one'
 
 export function WebApp() {
     // Current Active Tab & Feed
-    const [activeTab, setActiveTab] = useState<TabType>('home')
+    const [activeTab, setActiveTab] = useState<TabType>(() => new URLSearchParams(window.location.search).has('room') ? 'share-together' : 'home')
     const [searchQuery, setSearchQuery] = useState('')
     const [activeCategory, setActiveCategory] = useState('All')
     const [feedItems, setFeedItems] = useState<PlayableItem[]>(SAMPLE_FEED_ITEMS)
@@ -115,16 +114,13 @@ export function WebApp() {
     })
 
     // Share Together State
-    const [isInRoom, setIsInRoom] = useState(false)
-    const [roomCode, setRoomCode] = useState('OT-7842')
-    const [inputRoomCode, setInputRoomCode] = useState('')
+    const [inputRoomCode, setInputRoomCode] = useState(() => new URLSearchParams(window.location.search).get('room') ?? '')
     const [roomNickname, setRoomNickname] = useState('You')
-    const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
-        { id: '1', sender: 'Host (Alex)', text: 'Welcome to OpenTube Web! 🎧 Streaming in sync.', timestamp: '10:42 PM' },
-        { id: '2', sender: 'Elena', text: 'Audio sounds super crisp and high quality.', timestamp: '10:43 PM' },
-    ])
+    const { room, reactions: floatingReactions, createRoom, joinRoom, leaveRoom, sendChat, sendReaction: sendRoomReaction, setControlMode, broadcastMediaState } = useShareTogetherRoom()
+    const isInRoom = Boolean(room.roomCode)
+    const roomCode = room.roomCode ?? ''
+    const chatMessages = room.messages.map((message) => ({ id: message.id, sender: message.senderName, text: message.text, timestamp: new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), isSelf: message.senderId === room.memberId }))
     const [newChatText, setNewChatText] = useState('')
-    const [floatingReactions, setFloatingReactions] = useState<FloatingReaction[]>([])
 
     // Sleep Timer State
     const [sleepTimerMode, setSleepTimerMode] = useState<'off' | '15' | '30' | '45' | '60' | 'end_of_track'>('off')
@@ -302,6 +298,34 @@ export function WebApp() {
             })
     }
 
+    const publishCurrentMedia = (item: PlayableItem, positionSeconds: number, playing: boolean) =>
+        broadcastMediaState({
+            mediaId: item.id,
+            title: item.title,
+            subtitle: item.channel,
+            thumbnailUrl: item.thumbnail,
+            positionMs: Math.round(positionSeconds * 1000),
+            durationMs: Math.round((item.durationSeconds || 210) * 1000),
+            isPlaying: playing,
+            playbackSpeed: playbackRate,
+            isMusic: item.type === 'music',
+            isLocal: false,
+            streamUrl: '',
+            timestamp: Date.now(),
+        })
+
+    const latestMediaRef = useRef({ item: currentTrack, position: currentTime, isPlaying })
+    latestMediaRef.current = { item: currentTrack, position: currentTime, isPlaying }
+
+    useEffect(() => {
+        if (!room.roomCode || !room.isHost) return
+        const timer = window.setInterval(() => {
+            const latest = latestMediaRef.current
+            void publishCurrentMedia(latest.item, latest.position, latest.isPlaying)
+        }, 1200)
+        return () => window.clearInterval(timer)
+    }, [room.roomCode, room.isHost, broadcastMediaState, playbackRate])
+
     // Play Track Handler
     const handlePlayTrack = (item: PlayableItem) => {
         setPlaybackError(null)
@@ -313,6 +337,20 @@ export function WebApp() {
         if (bridgeRef.current) {
             bridgeRef.current.loadVideo(item.id, true)
         }
+        void broadcastMediaState({
+            mediaId: item.id,
+            title: item.title,
+            subtitle: item.channel,
+            thumbnailUrl: item.thumbnail,
+            positionMs: 0,
+            durationMs: (item.durationSeconds || 210) * 1000,
+            isPlaying: true,
+            playbackSpeed: playbackRate,
+            isMusic: item.type === 'music',
+            isLocal: false,
+            streamUrl: '',
+            timestamp: Date.now(),
+        })
 
         // Update history
         setHistory((prev) => {
@@ -346,9 +384,11 @@ export function WebApp() {
         if (isPlaying) {
             bridgeRef.current.pause()
             setIsPlaying(false)
+            void publishCurrentMedia(currentTrack, currentTime, false)
         } else {
             bridgeRef.current.play()
             setIsPlaying(true)
+            void publishCurrentMedia(currentTrack, currentTime, true)
         }
     }
 
@@ -362,7 +402,35 @@ export function WebApp() {
         setIsUserScrubbing(false)
         setCurrentTime(newSec)
         bridgeRef.current?.seekTo(newSec, true)
+        void publishCurrentMedia(currentTrack, newSec, isPlaying)
     }
+
+    useEffect(() => {
+        const remote = room.remoteMedia
+        if (!remote || !room.roomCode || room.remoteMediaSenderId === room.memberId || !remote.mediaId) return
+        const seconds = Math.max(0, remote.positionMs / 1000)
+        if (currentTrack.id !== remote.mediaId) {
+            const item = feedItems.find((candidate) => candidate.id === remote.mediaId) ?? {
+                id: remote.mediaId,
+                title: remote.title,
+                channel: remote.subtitle,
+                thumbnail: remote.thumbnailUrl,
+                duration: '',
+                durationSeconds: Math.max(1, Math.round(remote.durationMs / 1000)),
+                views: '',
+                published: '',
+                type: remote.isMusic ? 'music' as const : 'video' as const,
+            }
+            handlePlayTrack(item)
+            bridgeRef.current?.seekTo(seconds, true)
+        } else if (Math.abs(currentTime - seconds) > 1.5) {
+            bridgeRef.current?.seekTo(seconds, true)
+        }
+        setCurrentTime(seconds)
+        setIsPlaying(remote.isPlaying)
+        if (remote.isPlaying) bridgeRef.current?.play()
+        else bridgeRef.current?.pause()
+    }, [room.remoteMedia, room.remoteMediaSenderId, room.roomCode, room.memberId, currentTrack.id, currentTime, feedItems])
 
     // Volume change
     const handleVolumeChange = (newVol: number) => {
@@ -519,25 +587,13 @@ export function WebApp() {
 
     // Reaction trigger
     const sendReaction = (emoji: string) => {
-        const reactionId = Math.random().toString(36).substring(7)
-        const xPos = Math.random() * 80 + 10
-        setFloatingReactions((prev) => [...prev, { id: reactionId, emoji, x: xPos }])
-        setTimeout(() => {
-            setFloatingReactions((prev) => prev.filter((r) => r.id !== reactionId))
-        }, 2500)
+        void sendRoomReaction(emoji)
     }
 
     const handleSendChat = (e: React.FormEvent) => {
         e.preventDefault()
         if (!newChatText.trim()) return
-        const msg: ChatMessage = {
-            id: Date.now().toString(),
-            sender: roomNickname || 'You',
-            text: newChatText.trim(),
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            isSelf: true,
-        }
-        setChatMessages((prev) => [...prev, msg])
+        void sendChat(newChatText.trim())
         setNewChatText('')
     }
 
@@ -903,7 +959,7 @@ export function WebApp() {
                                             <h2 className="text-xl font-bold">Share Together (Web Client)</h2>
                                         </div>
                                         <p className="text-sm text-zinc-400 mt-1">
-                                            Watch videos and listen together in perfect sync with live chat and reaction bursts.
+                                            Join the encrypted room over public Nostr relays to share live chat and reactions.
                                         </p>
                                     </div>
 
@@ -918,7 +974,7 @@ export function WebApp() {
                                             />
                                             <input
                                                 type="text"
-                                                placeholder="Room code (e.g. OT-7842)"
+                                                placeholder="Room code (e.g. OT-ABCD-EFGH)"
                                                 value={inputRoomCode}
                                                 onChange={(e) => setInputRoomCode(e.target.value.toUpperCase())}
                                                 className="bg-black/60 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-red-500"
@@ -926,8 +982,7 @@ export function WebApp() {
                                             <Button
                                                 onClick={() => {
                                                     if (inputRoomCode.trim()) {
-                                                        setRoomCode(inputRoomCode.trim())
-                                                        setIsInRoom(true)
+                                                        void joinRoom(inputRoomCode.trim(), roomNickname)
                                                     }
                                                 }}
                                                 variant="primary"
@@ -937,9 +992,7 @@ export function WebApp() {
                                             </Button>
                                             <Button
                                                 onClick={() => {
-                                                    const code = `OT-${Math.floor(1000 + Math.random() * 9000)}`
-                                                    setRoomCode(code)
-                                                    setIsInRoom(true)
+                                                    void createRoom(roomNickname)
                                                 }}
                                                 variant="secondary"
                                                 size="sm"
@@ -953,7 +1006,7 @@ export function WebApp() {
                                                 ROOM: {roomCode}
                                             </div>
                                             <Button
-                                                onClick={() => setIsInRoom(false)}
+                                                onClick={() => void leaveRoom()}
                                                 variant="ghost"
                                                 size="sm"
                                                 className="text-red-400 hover:bg-red-500/10"
@@ -962,6 +1015,8 @@ export function WebApp() {
                                             </Button>
                                         </div>
                                     )}
+                                    {room.error && <p className="mt-2 text-sm text-red-300">{room.error}</p>}
+                                    {isInRoom && <p className="mt-2 text-xs text-zinc-400">{room.connecting ? 'Connecting to room relays…' : `Connected relays: ${room.connectedRelays}`}</p>}
                                 </div>
                             </div>
 
@@ -978,7 +1033,7 @@ export function WebApp() {
                                                 />
                                                 <div className="min-w-0">
                                                     <span className="text-[10px] font-bold uppercase tracking-wider text-red-400 bg-red-500/10 px-2 py-0.5 rounded-full border border-red-500/20">
-                                                        Synchronized Jam
+                                                        Now playing
                                                     </span>
                                                     <h3 className="font-bold text-base text-white truncate mt-1">
                                                         {currentTrack.title}
@@ -1007,23 +1062,29 @@ export function WebApp() {
                                         {/* Room Participants */}
                                         <div className="bg-zinc-900 border border-white/10 rounded-2xl p-5">
                                             <h3 className="font-bold text-sm text-zinc-300 uppercase tracking-wider mb-3">
-                                                Room Members (3 Active)
+                                                Room Members ({room.members.length} Active)
                                             </h3>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-full border border-white/5 text-xs">
-                                                    <span className="w-2 h-2 rounded-full bg-red-500" />
-                                                    <span>Host (Alex)</span>
-                                                </div>
-                                                <div className="flex items-center gap-2 bg-black/40 px-3 py-1.5 rounded-full border border-white/5 text-xs">
-                                                    <span className="w-2 h-2 rounded-full bg-blue-500" />
-                                                    <span>Elena</span>
-                                                </div>
-                                                <div className="flex items-center gap-2 bg-red-500/20 px-3 py-1.5 rounded-full border border-red-500/30 text-xs text-red-300 font-bold">
-                                                    <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                                                    <span>{roomNickname} (You)</span>
-                                                </div>
+                                                {room.members.map((member) => (
+                                                    <div key={member.id} className={`flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs ${member.id === room.memberId ? 'bg-red-500/20 border-red-500/30 text-red-300 font-bold' : 'bg-black/40 border-white/5'}`}>
+                                                        <span className={`w-2 h-2 rounded-full ${member.isHost ? 'bg-red-500' : 'bg-emerald-500'}`} />
+                                                        <span>{member.name}{member.id === room.memberId ? ' (You)' : member.isHost ? ' (Host)' : ''}</span>
+                                                    </div>
+                                                ))}
                                             </div>
                                         </div>
+                                        <div className="bg-zinc-900 border border-white/10 rounded-2xl p-4 flex items-center justify-between gap-4">
+                                            <div>
+                                                <p className="text-xs uppercase tracking-wider text-zinc-400">Room Control</p>
+                                                <p className="font-bold text-white">{room.mode === 'HOST_DJ' ? 'Host DJ Mode' : 'Party Mode'}</p>
+                                            </div>
+                                            {room.isHost && (
+                                                <Button onClick={() => void setControlMode(room.mode === 'HOST_DJ' ? 'PARTY' : 'HOST_DJ')} variant="secondary" size="sm">
+                                                    Switch to {room.mode === 'HOST_DJ' ? 'Party Mode' : 'Host DJ Mode'}
+                                                </Button>
+                                            )}
+                                        </div>
+                                        <p className="text-xs text-zinc-400">Voice calling is not available in browser rooms yet.</p>
                                     </div>
 
                                     {/* Right: Live Room Chat */}
