@@ -1,11 +1,17 @@
 <div align="center">
   <img alt="OpenTube Icon" src="public/opentube-icon.svg" width="96" height="96">
-  <h1>OpenTube — Website</h1>
-  <p>Official website, downloads, changelog, and documentation for <a href="https://github.com/Masthan008/OpenTube">OpenTube</a>, the ultimate open-source YouTube & Music client for Android.</p>
+  <h1>OpenTube — Official Web Portal & Client</h1>
+  <p>Official portal, live release downloads, changelogs, on-device Neuro explainer, and web player for <a href="https://github.com/Masthan008/OpenTube">OpenTube</a> across Android Mobile, Android TV, Desktop, and Web.</p>
   <p>
-    <a href="https://github.com/Masthan008/OpenTube">OpenTube Repository</a>
+    <a href="https://open-tube-website.vercel.app/"><b>Live Website</b></a>
     &nbsp;·&nbsp;
-    <a href="https://github.com/Masthan008/OpenTube/releases">Releases & APKs</a>
+    <a href="https://github.com/Masthan008/OpenTube"><b>Android App</b></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/Masthan008/OpenTube-Desktop"><b>Desktop App</b></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/Masthan008/OpenTube/releases"><b>Android Releases</b></a>
+    &nbsp;·&nbsp;
+    <a href="https://github.com/Masthan008/OpenTube-Desktop/releases"><b>Desktop Releases</b></a>
   </p>
 </div>
 
@@ -13,18 +19,19 @@
 
 ## Highlights
 
-- **Decentralized Share Together**: Watch & jam together across cities via Nostr relays with end-to-end PBKDF2/AES-GCM encryption.
-- **Origin Island**: Non-intrusive playback status capsule inspired by Vivo OriginOS & Oppo Island.
-- **OpenAnimation**: Silky-smooth opening choreography with Material 3 physics.
-- **Ad-Free & Privacy First**: No Google sign-in required, zero trackers, SponsorBlock & DeArrow built-in.
-- **Lossless Music & Synced Lyrics**: Direct YouTube Music audio pipeline with real-time scrolling lyrics.
+- **Unified Ecosystem Portal**: Showcase and direct download matrix for Android Mobile (`arm64`, `armeabi-v7a`, `x86`, `x86_64`, Universal, FOSS), Android TV, and Desktop (Windows, macOS, Linux).
+- **Live Release Synchronization**: Automated GitHub Actions release sync (`sync-releases.yml`) alongside live GitHub API hydration for `Masthan008/OpenTube` and `Masthan008/OpenTube-Desktop`.
+- **Interactive OpenTube Web Client**: Streamlined browser player, search, music playback, playlists, and library experience.
+- **Decentralized Share Together**: Watch & jam together across devices via Nostr relays with end-to-end PBKDF2/AES-GCM encryption.
+- **Origin Island & OpenAnimation**: Interactive playback capsule and fluid Material 3 choreography on Android.
+- **Ad-Free & Privacy First**: Zero trackers, zero donation prompts, SponsorBlock & DeArrow built-in.
 
 ---
 
 ## Stack
 
 - **React 18** + **TypeScript**, bundled with **Vite**
-- **Tailwind CSS** for styling, with theme tokens defined as CSS variables
+- **Tailwind CSS** for styling with CSS-variable theme tokens
 - **Framer Motion** for animations
 - **React Router** for routing
 - **Lucide React** for icons
