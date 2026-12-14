@@ -18,7 +18,7 @@ interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children' | 'ref'
 const MotionLink = motion.create(Link)
 
 const variantStyles = {
-    primary: 'bg-text-primary text-bg-primary shadow-[0_8px_18px_-10px_rgba(0,0,0,0.55)] hover:opacity-90',
+    primary: 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] shadow-[0_8px_18px_-10px_rgba(0,0,0,0.55)] hover:opacity-90',
     secondary: 'bg-bg-elevated text-text-primary border border-border-subtle hover:border-text-muted',
     ghost: 'text-text-secondary hover:text-text-primary hover:bg-bg-elevated',
     outline: 'border border-border-subtle text-text-primary hover:border-text-primary',

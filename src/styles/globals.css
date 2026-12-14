@@ -16,6 +16,9 @@
     --text-secondary: #5C5752;
     --text-muted: #8C8680;
 
+    --btn-primary-bg: var(--text-primary);
+    --btn-primary-fg: var(--bg-primary);
+
     --border-subtle: #E2DED8;
 
     --inverse-bg-primary: #1D1B1A;
@@ -99,6 +102,9 @@
     --accent-primary-rgb: 29, 118, 28;
     --accent-hover: #155915;
 
+    --btn-primary-bg: #1D761C;
+    --btn-primary-fg: #FFFFFF;
+
     --text-primary: #121813;
     --text-secondary: #49554B;
     --text-muted: #6C786E;
@@ -125,6 +131,9 @@
     --accent-primary-rgb: 46, 158, 59;
     --accent-hover: #3BB84A;
 
+    --btn-primary-bg: #2E9E3B;
+    --btn-primary-fg: #041607;
+
     --text-primary: #E8ECE7;
     --text-secondary: #A3B0A5;
     --text-muted: #768579;
@@ -144,6 +153,24 @@
 .dark.theme-doomsday .tone-inverse {
     --accent-primary: #1D761C;
     --accent-hover: #155915;
+}
+
+.theme-doomsday .kicker {
+    color: var(--accent-primary);
+}
+
+.theme-doomsday .hero-glow {
+    background: radial-gradient(circle farthest-side at 50% 40%,
+            rgba(var(--accent-primary-rgb), 0.16) 0%,
+            rgba(var(--accent-primary-rgb), 0.06) 45%,
+            transparent 100%);
+}
+
+.dark.theme-doomsday .hero-glow {
+    background: radial-gradient(circle farthest-side at 50% 38%,
+            rgba(var(--accent-primary-rgb), 0.24) 0%,
+            rgba(var(--accent-primary-rgb), 0.09) 48%,
+            transparent 100%);
 }
 
 * {

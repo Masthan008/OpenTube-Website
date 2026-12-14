@@ -1,5 +1,6 @@
 import { FadeIn } from '@/components/ui/TextReveal'
 import { useLatestVersion } from '@/lib/useLatestVersion'
+import { isDoomsdayActive } from '@/lib/doomsdayEvent'
 
 const mobileScreens = [
     { src: '/screenshots/Shorts.webp', label: 'Shorts' },
@@ -44,6 +45,7 @@ function StripLabel({ title, note }: { title: string; note: string }) {
 
 export function AppShowcase() {
     const latestVersion = useLatestVersion()
+    const doomActive = isDoomsdayActive()
     return (
         <section id="showcase" className="bg-bg-secondary border-b border-border-subtle py-20 md:py-28 overflow-hidden">
             <div className="max-w-7xl mx-auto px-4 md:px-8 mb-12 md:mb-16">
@@ -85,7 +87,7 @@ export function AppShowcase() {
                         <figure key={i} className="shrink-0 w-[340px] md:w-[440px]">
                             <div className="relative aspect-[16/10] rounded-xl border border-border-subtle bg-bg-primary overflow-hidden">
                                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-2">
-                                    <img src="/opentube-icon.svg" alt="" className="w-8 h-8 opacity-40" />
+                                    <img src={doomActive ? '/opentube-doomsday-icon.webp' : '/opentube-icon.svg'} alt="" className="w-8 h-8 opacity-40" />
                                     <span className="kicker">{screen.label}</span>
                                 </div>
                                 <img

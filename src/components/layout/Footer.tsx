@@ -3,6 +3,7 @@ import { ArrowRight, Github } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { AFFILIATION_NOTICE } from '@/components/layout/LegalPage'
 import { useLatestVersion } from '@/lib/useLatestVersion'
+import { isDoomsdayActive } from '@/lib/doomsdayEvent'
 
 interface FooterLink {
     label: string
@@ -51,7 +52,7 @@ const RING_CENTER = { x: 560, y: 420 }
 const LOGO_HALF = { w: 40, h: 30.5, r: 12 }
 const RING_OFFSETS = [56, 128, 200, 272]
 
-function FooterRings() {
+function FooterRings({ doomActive }: { doomActive: boolean }) {
     return (
         <svg
             viewBox="0 0 640 480"
@@ -67,12 +68,13 @@ function FooterRings() {
                     height={(LOGO_HALF.h + d) * 2}
                     rx={LOGO_HALF.r + d}
                     fill="none"
-                    stroke="currentColor"
+                    stroke={doomActive ? 'var(--accent-primary)' : 'currentColor'}
+                    strokeOpacity={doomActive ? 0.35 : 1}
                     strokeWidth={36}
                 />
             ))}
             <g transform={`translate(${RING_CENTER.x - 12 * 4} ${RING_CENTER.y - 12.38 * 4}) scale(4)`}>
-                <path d="M21.58 7.16C21.33 6.22 20.59 5.48 19.65 5.23C17.96 4.77 12 4.77 12 4.77C12 4.77 6.04 4.77 4.35 5.23C3.41 5.48 2.67 6.22 2.42 7.16C1.96 8.85 1.96 12.38 1.96 12.38C1.96 12.38 1.96 15.91 2.42 17.6C2.67 18.54 3.41 19.28 4.35 19.53C6.04 19.99 12 19.99 12 19.99C12 19.99 17.96 19.99 19.65 19.53C20.59 19.28 21.33 18.54 21.58 17.6C22.04 15.91 22.04 12.38 22.04 12.38C22.04 12.38 22.04 8.85 21.58 7.16Z" fill="#FF0000" />
+                <path d="M21.58 7.16C21.33 6.22 20.59 5.48 19.65 5.23C17.96 4.77 12 4.77 12 4.77C12 4.77 6.04 4.77 4.35 5.23C3.41 5.48 2.67 6.22 2.42 7.16C1.96 8.85 1.96 12.38 1.96 12.38C1.96 12.38 1.96 15.91 2.42 17.6C2.67 18.54 3.41 19.28 4.35 19.53C6.04 19.99 12 19.99 12 19.99C12 19.99 17.96 19.99 19.65 19.53C20.59 19.28 21.33 18.54 21.58 17.6C22.04 15.91 22.04 12.38 22.04 12.38C22.04 12.38 22.04 8.85 21.58 7.16Z" fill={doomActive ? '#1D761C' : '#FF0000'} />
                 <path d="M10.2 8.6L15.6 11.5C16.2 11.8 16.2 12.2 15.6 12.5L10.2 15.4C9.6 15.7 9.0 15.3 9.0 14.7L9.0 9.3C9.0 8.7 9.6 8.3 10.2 8.6Z" fill="#FFFFFF" />
             </g>
         </svg>
@@ -97,15 +99,16 @@ function FooterLinkItem({ link }: { link: FooterLink }) {
 
 export function Footer() {
     const latestVersion = useLatestVersion()
+    const doomActive = isDoomsdayActive()
     return (
         <footer className="relative bg-bg-card border-t border-border-subtle overflow-hidden">
-            <FooterRings />
+            <FooterRings doomActive={doomActive} />
 
             <div className="relative z-10 max-w-7xl mx-auto px-4 md:px-8 pt-16 md:pt-20 pb-12 md:pb-16">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 md:gap-8 pb-12 border-b border-border-subtle">
                     <div className="lg:col-span-5 space-y-5">
                         <Link to="/" className="inline-flex items-center gap-2.5 group" aria-label="OpenTube home">
-                            <img src="/opentube-icon.svg" className="w-8 h-8 object-contain transition-transform duration-300 group-hover:scale-110" alt="OpenTube" />
+                            <img src={doomActive ? '/opentube-doomsday-icon.webp' : '/opentube-icon.svg'} className="w-8 h-8 object-contain transition-transform duration-300 group-hover:scale-110" alt="OpenTube" />
                             <span className="font-display text-2xl font-semibold tracking-[-0.03em] text-text-primary">OpenTube</span>
                         </Link>
 

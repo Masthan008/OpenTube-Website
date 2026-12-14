@@ -135,7 +135,7 @@ export function Features() {
                                 onKeyDown={e => onTabKeyDown(e, i)}
                                 className={cn(
                                     '-mb-px flex items-baseline gap-2 border-b-2 px-3 md:px-4 pt-2 pb-3.5 font-display text-xl md:text-2xl font-semibold tracking-[-0.02em] transition-colors',
-                                    active === i ? 'border-text-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-secondary'
+                                    active === i ? 'border-accent-primary text-text-primary' : 'border-transparent text-text-muted hover:text-text-secondary'
                                 )}
                             >
                                 {group.label}

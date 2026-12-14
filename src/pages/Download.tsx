@@ -6,6 +6,7 @@ import { Footer } from '@/components/layout/Footer'
 import { FadeIn } from '@/components/ui/TextReveal'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
+import { isDoomsdayActive } from '@/lib/doomsdayEvent'
 import { ANDROID_REPO, DESKTOP_REPO, fetchLatestStableRelease, fetchStaticJson, type GitHubRelease } from '@/lib/githubApi'
 
 type PlatformTab = 'android' | 'desktop'
@@ -296,6 +297,14 @@ export function Download() {
                         <p className="text-lg text-text-secondary">
                             Includes decentralized Share Together rooms, Origin Island capsule, and background playback — synced directly from GitHub Releases.
                         </p>
+                        {isDoomsdayActive() && (
+                            <div className="mt-6 rounded-xl border border-accent-primary/40 bg-bg-card px-4 py-3 text-sm text-text-secondary">
+                                <span className="font-mono text-xs uppercase tracking-wider text-accent-primary font-semibold mr-2">
+                                    Doomsday Event (Dec 18 – Dec 23):
+                                </span>
+                                Android builds include the limited-edition Doomsday theme, custom icon, and launch animation — automatically reverting to classic Blue on Dec 24 (or switch anytime in Theme settings).
+                            </div>
+                        )}
                     </FadeIn>
 
                     <FadeIn delay={0.08}>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 const SPLASH_STORAGE_KEY = 'opentube-doomsday-splash-seen'
-const WATCHDOG_MS = 6800
+const WATCHDOG_MS = 10500
 
 interface DoomsdaySplashProps {
     onComplete: () => void
@@ -36,7 +36,6 @@ export function DoomsdaySplash({ onComplete }: DoomsdaySplashProps) {
         const video = videoRef.current
         if (video) {
             video.play().catch(() => {
-                // Autoplay blocked cleanly exits to site after fallback delay
                 window.setTimeout(finish, 400)
             })
         }
@@ -64,14 +63,18 @@ export function DoomsdaySplash({ onComplete }: DoomsdaySplashProps) {
                 preload="auto"
                 onEnded={finish}
                 onError={finish}
-                className="w-full h-full object-fill select-none"
+                className="w-full h-full object-contain md:object-cover select-none"
             />
+            <div className="pointer-events-none fixed bottom-6 left-5 z-[101] hidden sm:flex items-center gap-2 rounded-full border border-[#2E9E3B]/35 bg-black/70 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-[#E8ECE7]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#2E9E3B] animate-pulse" />
+                <span>OpenTube · Doomsday Edition</span>
+            </div>
             <button
                 type="button"
                 onClick={finish}
-                className="fixed bottom-5 right-5 z-[101] rounded-full border border-white/15 bg-black/60 px-4 py-1.5 font-mono text-xs uppercase tracking-widest text-white/80 hover:bg-black/85 hover:text-white transition-colors"
+                className="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-[101] rounded-full border border-[#2E9E3B]/50 bg-black/75 px-5 py-2 font-mono text-xs uppercase tracking-[0.2em] text-[#E8ECE7] hover:bg-[#1D761C] hover:border-[#2E9E3B] hover:text-white transition-colors"
             >
-                Skip
+                Skip Intro →
             </button>
         </div>
     )

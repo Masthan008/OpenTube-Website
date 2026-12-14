@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/Button'
 import { useStats, formatCompact } from '@/lib/useStats'
 import { useLatestVersion } from '@/lib/useLatestVersion'
+import { isDoomsdayActive, isOfficialWebsiteRoute } from '@/lib/doomsdayEvent'
 
 interface NavLinkItem {
     label: string
@@ -69,6 +70,7 @@ export function Header() {
     const navRef = useRef<HTMLElement>(null)
     const closeTimer = useRef<number>()
     const location = useLocation()
+    const doomActive = isDoomsdayActive() && isOfficialWebsiteRoute(location.pathname)
     const groups = useNavGroups()
 
     useEffect(() => {
@@ -190,7 +192,7 @@ export function Header() {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="flex md:grid md:grid-cols-[1fr_auto_1fr] items-center justify-between h-16 md:h-20">
                         <Link to="/" className="flex items-center gap-2.5 group justify-self-start" aria-label="OpenTube home">
-                            <img src="/opentube-icon.svg" className="w-9 h-9 md:w-10 md:h-10 object-contain transition-transform duration-300 group-hover:scale-110" alt="OpenTube Logo" />
+                            <img src={doomActive ? '/opentube-doomsday-icon.webp' : '/opentube-icon.svg'} className="w-9 h-9 md:w-10 md:h-10 object-contain transition-transform duration-300 group-hover:scale-110" alt="OpenTube Logo" />
                             <span className="font-display text-2xl md:text-[1.75rem] font-semibold tracking-[-0.03em] text-text-primary">OpenTube</span>
                         </Link>
 

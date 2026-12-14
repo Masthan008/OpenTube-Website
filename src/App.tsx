@@ -23,6 +23,11 @@ function App() {
 
     useEffect(() => {
         document.documentElement.classList.toggle('theme-doomsday', doomActive)
+        const iconEl = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+        if (iconEl) {
+            iconEl.href = doomActive ? '/opentube-doomsday-icon.png' : '/opentube-icon.svg'
+            iconEl.type = doomActive ? 'image/png' : 'image/svg+xml'
+        }
     }, [doomActive])
 
     return (

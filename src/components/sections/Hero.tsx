@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { useStatsState, formatCompact } from '@/lib/useStats'
 import { useLatestVersion } from '@/lib/useLatestVersion'
 import { isDoomsdayActive } from '@/lib/doomsdayEvent'
+import { DoomsdayCountdown } from '@/components/DoomsdayCountdown'
 
 const ease = [0.16, 1, 0.3, 1] as const
 
@@ -30,22 +31,32 @@ export function Hero() {
             id="hero"
             className="relative h-[100svh] min-h-[680px] flex flex-col overflow-hidden bg-bg-primary border-b border-border-subtle"
         >
+            {doomActive && (
+                <img
+                    src="/media/doomsday-hero-bg.webp"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-30 mix-blend-screen"
+                />
+            )}
             <div className="absolute inset-0 hero-glow pointer-events-none" aria-hidden="true" />
 
-            <div className="relative z-10 flex flex-col items-center text-center px-4 md:px-8 pt-28 md:pt-40">
+            <div className="relative z-10 flex flex-col items-center text-center px-4 md:px-8 pt-24 md:pt-32">
                 <motion.div
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.6, ease }}
-                    className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-bg-secondary/80 px-3.5 py-1 text-xs font-semibold tracking-wide text-text-primary mb-5"
+                    className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-bg-secondary/80 px-3.5 py-1 text-xs font-semibold tracking-wide text-text-primary mb-4"
                 >
                     <span className="w-2 h-2 rounded-full bg-accent-primary animate-pulse" />
                     <span>
                         {doomActive
-                            ? `OpenTube v${latestVersion} · Doomsday Edition`
+                            ? `OpenTube v${latestVersion} · Doomsday Limited Edition`
                             : `OpenTube v${latestVersion} Available · Share Together & Origin Island`}
                     </span>
                 </motion.div>
+
+                {doomActive && <DoomsdayCountdown />}
 
                 <motion.h1
                     initial={{ opacity: 0, y: 20 }}
@@ -55,7 +66,9 @@ export function Hero() {
                 >
                     Watch &amp; listen together,
                     <br />
-                    <span className="whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] text-text-muted">without limits.</span>
+                    <span className={`whitespace-nowrap font-serif italic font-normal tracking-[-0.01em] ${doomActive ? 'text-accent-primary' : 'text-text-muted'}`}>
+                        without limits.
+                    </span>
                 </motion.h1>
 
                 <motion.p
