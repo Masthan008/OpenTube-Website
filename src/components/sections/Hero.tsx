@@ -3,6 +3,7 @@ import { Download, Github, Play } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useStatsState, formatCompact } from '@/lib/useStats'
 import { useLatestVersion } from '@/lib/useLatestVersion'
+import { isDoomsdayActive } from '@/lib/doomsdayEvent'
 
 const ease = [0.16, 1, 0.3, 1] as const
 
@@ -16,6 +17,7 @@ export function Hero() {
     const { stats, failed: statsFailed } = useStatsState()
     const latestVersion = useLatestVersion()
     const reduceMotion = useReducedMotion()
+    const doomActive = isDoomsdayActive()
 
     const proof = [
         { value: stats ? stats.stars.toLocaleString() : '340+', label: 'stars' },
@@ -38,7 +40,11 @@ export function Hero() {
                     className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-bg-secondary/80 px-3.5 py-1 text-xs font-semibold tracking-wide text-text-primary mb-5"
                 >
                     <span className="w-2 h-2 rounded-full bg-accent-primary animate-pulse" />
-                    <span>OpenTube v{latestVersion} Available &middot; Share Together &amp; Origin Island</span>
+                    <span>
+                        {doomActive
+                            ? `OpenTube v${latestVersion} · Doomsday Edition`
+                            : `OpenTube v${latestVersion} Available · Share Together & Origin Island`}
+                    </span>
                 </motion.div>
 
                 <motion.h1
@@ -72,7 +78,7 @@ export function Hero() {
                     <Button to="/download" variant="primary" size="md" icon={<Download className="w-4 h-4" />}>
                         Download OpenTube v{latestVersion}
                     </Button>
-                    <Button to="/app" variant="secondary" size="md" icon={<Play className="w-4 h-4 text-red-500 fill-red-500" />}>
+                    <Button to="/app" variant="secondary" size="md" icon={<Play className="w-4 h-4 text-accent-primary fill-accent-primary" />}>
                         Launch Web App
                     </Button>
                     <Button

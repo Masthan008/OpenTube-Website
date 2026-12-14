@@ -22,7 +22,7 @@ const variantStyles = {
     secondary: 'bg-bg-elevated text-text-primary border border-border-subtle hover:border-text-muted',
     ghost: 'text-text-secondary hover:text-text-primary hover:bg-bg-elevated',
     outline: 'border border-border-subtle text-text-primary hover:border-text-primary',
-    brand: 'bg-[#E00000] text-white shadow-[0_8px_18px_-10px_rgba(224,0,0,0.6)] hover:bg-[#C80000]',
+    brand: 'bg-accent-primary text-white shadow-[0_8px_18px_-10px_rgba(var(--accent-primary-rgb),0.6)] hover:bg-accent-hover',
 }
 
 const sizeStyles = {

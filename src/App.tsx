@@ -1,4 +1,5 @@
-import { Routes, Route } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { Home } from '@/pages/Home'
 import { ChangelogPage } from '@/pages/Changelog'
 import { NotFound } from '@/pages/NotFound'
@@ -10,10 +11,23 @@ import { HowItWorks } from '@/pages/HowItWorks'
 import { Download } from '@/pages/Download'
 import { WebApp } from '@/pages/WebApp'
 import { ScrollToTop } from '@/components/ScrollToTop'
+import { DoomsdaySplash, shouldPlayDoomsdaySplash } from '@/components/DoomsdaySplash'
+import { isDoomsdayActive, isOfficialWebsiteRoute } from '@/lib/doomsdayEvent'
 
 function App() {
+    const location = useLocation()
+    const doomActive = isDoomsdayActive() && isOfficialWebsiteRoute(location.pathname)
+    const [showSplash, setShowSplash] = useState(
+        () => doomActive && shouldPlayDoomsdaySplash()
+    )
+
+    useEffect(() => {
+        document.documentElement.classList.toggle('theme-doomsday', doomActive)
+    }, [doomActive])
+
     return (
         <>
+            {showSplash && doomActive && <DoomsdaySplash onComplete={() => setShowSplash(false)} />}
             <ScrollToTop />
             <Routes>
                 <Route path="/" element={<Home />} />

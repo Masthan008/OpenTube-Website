@@ -28,9 +28,19 @@
     <script>
       (function () {
         try {
+          var now = new Date();
+          var y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+          var doomActive = y < 2026 || (y === 2026 && (m < 12 || (m === 12 && d <= 23)));
+          var path = window.location.pathname || '/';
+          var isWebPlayer = path.indexOf('/app') === 0 || path.indexOf('/web') === 0 || path.indexOf('/player') === 0;
           var saved = localStorage.getItem('opentube-theme') || localStorage.getItem('flow-theme');
           var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'dark' || (!saved && prefersDark)) {
+          if (doomActive && !isWebPlayer) {
+            document.documentElement.classList.add('theme-doomsday');
+            if (saved === 'dark' || !saved) {
+              document.documentElement.classList.add('dark');
+            }
+          } else if (saved === 'dark' || (!saved && prefersDark)) {
             document.documentElement.classList.add('dark');
           }
         } catch (e) {}

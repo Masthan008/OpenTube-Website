@@ -291,7 +291,7 @@ export function Header() {
                                 variant="secondary"
                                 size="sm"
                                 className="px-4 py-2.5 text-xs font-semibold"
-                                icon={<Play className="w-3.5 h-3.5 text-red-500 fill-red-500" />}
+                                icon={<Play className="w-3.5 h-3.5 text-accent-primary fill-accent-primary" />}
                                 iconPosition="left"
                             >
                                 Web App
@@ -390,7 +390,7 @@ export function Header() {
                                     variant="secondary"
                                     size="md"
                                     className="w-full"
-                                    icon={<Play className="w-4 h-4 text-red-500 fill-red-500" />}
+                                    icon={<Play className="w-4 h-4 text-accent-primary fill-accent-primary" />}
                                     iconPosition="left"
                                 >
                                     Open Web App
