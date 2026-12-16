@@ -1,77 +1,77 @@
 {
   "android": {
-    "version": "3.3.0",
-    "published": "2026-12-11T16:05:12Z",
-    "release_url": "https://github.com/Masthan008/OpenTube/releases/tag/v3.3.0",
-    "checksums_url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/checksums.txt",
+    "version": "3.4.0",
+    "published": "2026-12-15T20:33:55Z",
+    "release_url": "https://github.com/Masthan008/OpenTube/releases/tag/v3.4.0",
+    "checksums_url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/checksums.txt",
     "assets": [
       {
         "name": "opentube-arm64-v8a.apk",
-        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/opentube-arm64-v8a.apk",
-        "size": 21773365,
+        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/opentube-arm64-v8a.apk",
+        "size": 23416586,
         "flavor": "github",
         "abi": "arm64-v8a"
       },
       {
         "name": "opentube-armeabi-v7a.apk",
-        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/opentube-armeabi-v7a.apk",
-        "size": 21771937,
+        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/opentube-armeabi-v7a.apk",
+        "size": 23415158,
         "flavor": "github",
         "abi": "armeabi-v7a"
       },
       {
         "name": "opentube-foss-arm64-v8a.apk",
-        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/opentube-foss-arm64-v8a.apk",
-        "size": 21619057,
+        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/opentube-foss-arm64-v8a.apk",
+        "size": 23245898,
         "flavor": "foss",
         "abi": "arm64-v8a"
       },
       {
         "name": "opentube-foss-armeabi-v7a.apk",
-        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/opentube-foss-armeabi-v7a.apk",
-        "size": 21617629,
+        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/opentube-foss-armeabi-v7a.apk",
+        "size": 23244470,
         "flavor": "foss",
         "abi": "armeabi-v7a"
       },
       {
         "name": "opentube-foss-x86.apk",
-        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/opentube-foss-x86.apk",
-        "size": 21634333,
+        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/opentube-foss-x86.apk",
+        "size": 23261174,
         "flavor": "foss",
         "abi": "x86"
       },
       {
         "name": "opentube-foss-x86_64.apk",
-        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/opentube-foss-x86_64.apk",
-        "size": 21651829,
+        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/opentube-foss-x86_64.apk",
+        "size": 23278670,
         "flavor": "foss",
         "abi": "x86_64"
       },
       {
         "name": "opentube-foss.apk",
-        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/opentube-foss.apk",
-        "size": 21915010,
+        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/opentube-foss.apk",
+        "size": 23541851,
         "flavor": "foss",
         "abi": "universal"
       },
       {
         "name": "opentube-x86.apk",
-        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/opentube-x86.apk",
-        "size": 21788641,
+        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/opentube-x86.apk",
+        "size": 23431862,
         "flavor": "github",
         "abi": "x86"
       },
       {
         "name": "opentube-x86_64.apk",
-        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/opentube-x86_64.apk",
-        "size": 21806137,
+        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/opentube-x86_64.apk",
+        "size": 23449358,
         "flavor": "github",
         "abi": "x86_64"
       },
       {
         "name": "opentube.apk",
-        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.3.0/opentube.apk",
-        "size": 22069318,
+        "url": "https://github.com/Masthan008/OpenTube/releases/download/v3.4.0/opentube.apk",
+        "size": 23712539,
         "flavor": "github",
         "abi": "universal"
       }
